@@ -42,7 +42,6 @@ public final class DimensionAnchorLogic {
     private static final String TAG_ANCHOR_LAST_Z = "dg_dimension_anchor_last_z";
 
     private static final int RING_CYCLE_TICKS = 120; // 60tick 扩散 + 60tick 等待
-    private static final int RING_DURATION_TICKS = 60;
 
     private DimensionAnchorLogic() {}
 
@@ -149,13 +148,14 @@ public final class DimensionAnchorLogic {
 
     private static void tickRingEmission(ServerPlayer player, long now, float radius) {
         var data = player.getPersistentData();
-        long lastEmit = data.getLong(TAG_RING_LAST_EMIT);
-        if (now - lastEmit >= RING_CYCLE_TICKS) {
+        if (!data.contains(TAG_RING_LAST_EMIT)) {
             data.putLong(TAG_RING_LAST_EMIT, now);
             emitRing(player, now, radius);
+            return;
         }
-        // 首次激活时（lastEmit == 0）立即发射
-        if (lastEmit == 0L) {
+
+        long lastEmit = data.getLong(TAG_RING_LAST_EMIT);
+        if (now - lastEmit >= RING_CYCLE_TICKS) {
             data.putLong(TAG_RING_LAST_EMIT, now);
             emitRing(player, now, radius);
         }

@@ -243,6 +243,10 @@ final class CataclysmChaosOrbLogic {
         Entity orb = orbType.create(level);
         if (orb == null) return;
 
+        if (shooter instanceof ServerPlayer player && GrievousWoundsLogic.playerHasHeldModule(player)) {
+            orb.getPersistentData().putBoolean(GrievousWoundsLogic.PROJECTILE_TAG, true);
+        }
+
         orb.moveTo(spawn.x, spawn.y, spawn.z, level.random.nextFloat() * 360f, 0f);
 
         Entity trackedTarget = CataclysmTargeting.resolveTrackedTargetEntity(level, targetId);

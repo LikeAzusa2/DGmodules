@@ -1,6 +1,7 @@
 package com.likeazusa2.dgmodules.mixin.server;
 
 import com.likeazusa2.dgmodules.logic.HostIntegrityGuard;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,8 +18,17 @@ public abstract class MixinHostIntegrityServerPacket {
 
     @Shadow public net.minecraft.server.level.ServerPlayer player;
 
+    @Inject(method = "handlePlayerAction", at = @At("HEAD"), cancellable = true)
+    private void dgmodules$blockPlayerDrop(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
+        ServerboundPlayerActionPacket.Action action = packet.getAction();
+        if ((action == ServerboundPlayerActionPacket.Action.DROP_ITEM
+                || action == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS)
+                && HostIntegrityGuard.shouldBlockSelectedDrop(player)) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = {
-            "handlePlayerAction",
             "handleContainerClick",
             "handleUseItemOn",
             "handleUseItem",
@@ -32,7 +42,6 @@ public abstract class MixinHostIntegrityServerPacket {
     }
 
     @Inject(method = {
-            "handlePlayerAction",
             "handleContainerClick",
             "handleUseItemOn",
             "handleUseItem",

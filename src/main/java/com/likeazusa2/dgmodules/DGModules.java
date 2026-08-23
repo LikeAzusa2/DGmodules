@@ -2,9 +2,11 @@ package com.likeazusa2.dgmodules;
 
 import com.brandon3055.draconicevolution.init.DEModules;
 import com.likeazusa2.dgmodules.client.HostIntegrityTooltip;
+import com.likeazusa2.dgmodules.client.ModuleRuleClientEvents;
 import com.likeazusa2.dgmodules.client.WeaponHpCutTooltip;
 import com.likeazusa2.dgmodules.logic.DimensionAnchorEvents;
 import com.likeazusa2.dgmodules.logic.HostIntegrityEvents;
+import com.likeazusa2.dgmodules.modulerule.ModuleRuleEventHandler;
 import com.likeazusa2.dgmodules.logic.PlayerCleanupHandler;
 import com.likeazusa2.dgmodules.logic.ServerTickHandler;
 import com.likeazusa2.dgmodules.network.NetworkHandler;
@@ -52,6 +54,7 @@ public class DGModules {
         NeoForge.EVENT_BUS.register(DimensionAnchorEvents.class);
         NeoForge.EVENT_BUS.register(HostIntegrityEvents.class);
         NeoForge.EVENT_BUS.register(PlayerCleanupHandler.class);
+        NeoForge.EVENT_BUS.register(ModuleRuleEventHandler.class);
 
         // 8) 客户端初始化（只在客户端执行）
         if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -75,6 +78,7 @@ public class DGModules {
         static void init(IEventBus modBus) {
             NeoForge.EVENT_BUS.register(WeaponHpCutTooltip.class);
             NeoForge.EVENT_BUS.register(HostIntegrityTooltip.class);
+            NeoForge.EVENT_BUS.register(ModuleRuleClientEvents.class);
         }
     }
 }

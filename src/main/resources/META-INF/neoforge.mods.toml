@@ -42,6 +42,7 @@ side="BOTH"
 [[dependencies.dgmodules]]
 modId="jei"
 mandatory=false
+type="optional"
 versionRange="[19.27,)"
 ordering="AFTER"
 side="CLIENT"

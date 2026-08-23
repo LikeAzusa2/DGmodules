@@ -49,6 +49,12 @@ public class DragonGuardEvents {
             return;
         }
 
+        if (GrievousWoundsLogic.isDeathLocked(target)
+                || GrievousWoundsLogic.isActive(target)) {
+            GrievousWoundsLogic.markDeathLock(target);
+            return;
+        }
+
         long now = serverLevel.getGameTime();
         if (alreadyTriggeredRecently(target, now)) {
             return;
@@ -97,6 +103,7 @@ public class DragonGuardEvents {
         if (!(target.level() instanceof ServerLevel serverLevel)) {
             return;
         }
+        if (GrievousWoundsLogic.isDeathLocked(target)) return;
 
         long now = serverLevel.getGameTime();
         boolean alreadyPaid = alreadyTriggeredRecently(target, now);

@@ -84,7 +84,8 @@ public class ClientPhaseShieldHud {
 
         // “紧急”文字（你也可以删掉，因为你现在要在 DE 护盾上显示）
         if (emergency) {
-            gg.drawString(font, "紧急", barX + barW + 6, barY - 1, applyPulse(0xFFFF0000, pulse), true);
+            gg.drawString(font, Component.translatable("hud.dgmodules.phase_shield.emergency"),
+                    barX + barW + 6, barY - 1, applyPulse(0xFFFF0000, pulse), true);
         }
     }
 

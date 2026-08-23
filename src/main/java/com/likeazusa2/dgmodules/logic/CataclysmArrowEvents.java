@@ -57,8 +57,8 @@ public class CataclysmArrowEvents {
     private static final Map<UUID, WaveState> ACTIVE_WAVES = new HashMap<>();
     private static final Map<ResourceKey<Level>, Long> LAST_PROCESSED_TICK_BY_DIMENSION = new HashMap<>();
 
-    private record PierceDotState(ResourceKey<Level> levelKey, int tick, long expireGameTime, UUID attackerId) {}
-    private record WaveState(ResourceKey<Level> levelKey, Vec3 center, int tick, UUID shooterId) {}
+    private record PierceDotState(ResourceKey<Level> levelKey, int tick, long expireGameTime, UUID attackerId, boolean grievousWounds) {}
+    private record WaveState(ResourceKey<Level> levelKey, Vec3 center, int tick, UUID shooterId, boolean grievousWounds) {}
 
     @SubscribeEvent
     public static void onArrowSpawn(EntityJoinLevelEvent event) {
@@ -91,12 +91,13 @@ public class CataclysmArrowEvents {
         UUID targetId = CataclysmTargeting.resolveTrackedTargetId(level, hit, pos, shooterEntity);
         boolean pierceEnabled = arrow.getPersistentData().getBoolean(TAG_PIERCE_ENABLED);
         boolean summonFireball = arrow.getPersistentData().getBoolean(TAG_SUMMON_FIREBALL);
+        boolean grievousWounds = arrow.getPersistentData().getBoolean(GrievousWoundsLogic.PROJECTILE_TAG);
 
-        startWave(level, pos, shooter);
+        startWave(level, pos, shooter, grievousWounds);
         if (summonFireball) {
             CataclysmChaosOrbLogic.spawnChaosGuardianOrbs(level, pos, shooter, targetId);
         }
-        applyImpactDamage(level, arrow, shooter, pos, hit, pierceEnabled, (float) arrow.getBaseDamage());
+        applyImpactDamage(level, arrow, shooter, pos, hit, pierceEnabled, grievousWounds, (float) arrow.getBaseDamage());
 
         event.setCanceled(true);
         arrow.discard();
@@ -134,6 +135,11 @@ public class CataclysmArrowEvents {
         event.getAffectedEntities().removeIf(e -> e instanceof ItemEntity);
         for (Entity e : event.getAffectedEntities()) {
             if (e instanceof LivingEntity living && DangerousModuleProtection.canAffect(living)) {
+                if (explosionEntity != null && explosionEntity.getPersistentData().getBoolean(GrievousWoundsLogic.PROJECTILE_TAG)) {
+                    GrievousWoundsLogic.apply(living);
+                } else {
+                    applyGrievousWoundsIfInstalled(living, causing);
+                }
                 float max = living.getMaxHealth();
                 if (max <= 0) continue;
                 float newHealth = living.getHealth() - (max * 0.01F);
@@ -170,6 +176,7 @@ public class CataclysmArrowEvents {
             }
 
             Entity attacker = state.attackerId() == null ? null : currentLevel.getEntity(state.attackerId());
+            if (state.grievousWounds()) GrievousWoundsLogic.apply(target);
             float currentHp = target.getHealth();
             float pct = 0.008F + 0.002F * state.tick(); // 0.8% + tick×0.2%
             float damage = Math.max(0.01F, currentHp * pct);
@@ -190,7 +197,7 @@ public class CataclysmArrowEvents {
             if (nextTick >= 30 || state.expireGameTime() <= now) {
                 it.remove();
             } else {
-                e.setValue(new PierceDotState(state.levelKey(), nextTick, state.expireGameTime(), state.attackerId()));
+                e.setValue(new PierceDotState(state.levelKey(), nextTick, state.expireGameTime(), state.attackerId(), state.grievousWounds()));
             }
         }
     }
@@ -213,17 +220,17 @@ public class CataclysmArrowEvents {
             }
 
             if (state.tick() == total - 1) {
-                applyCollapseTrueDamage(currentLevel, state.center(), state.shooterId());
+                applyCollapseTrueDamage(currentLevel, state.center(), state.shooterId(), state.grievousWounds());
                 it.remove();
                 continue;
             }
 
-            e.setValue(new WaveState(state.levelKey(), state.center(), state.tick() + 1, state.shooterId()));
+            e.setValue(new WaveState(state.levelKey(), state.center(), state.tick() + 1, state.shooterId(), state.grievousWounds()));
         }
     }
 
-    private static void startWave(ServerLevel level, Vec3 center, ServerPlayer shooter) {
-        ACTIVE_WAVES.put(UUID.randomUUID(), new WaveState(level.dimension(), center, 0, shooter == null ? null : shooter.getUUID()));
+    private static void startWave(ServerLevel level, Vec3 center, ServerPlayer shooter, boolean grievousWounds) {
+        ACTIVE_WAVES.put(UUID.randomUUID(), new WaveState(level.dimension(), center, 0, shooter == null ? null : shooter.getUUID(), grievousWounds));
         PacketDistributor.sendToPlayersNear(
                 level,
                 null,
@@ -243,7 +250,7 @@ public class CataclysmArrowEvents {
         level.playSound(null, center.x, center.y, center.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9f, 0.65f);
     }
 
-    private static void applyImpactDamage(ServerLevel level, AbstractArrow arrow, ServerPlayer shooter, Vec3 pos, HitResult hit, boolean pierceEnabled, float arrowDamage) {
+    private static void applyImpactDamage(ServerLevel level, AbstractArrow arrow, ServerPlayer shooter, Vec3 pos, HitResult hit, boolean pierceEnabled, boolean grievousWounds, float arrowDamage) {
         DamageSource source = new DamageSource(getDamageType(level, DGDamageTypes.CATACLYSM_ARROW), arrow, shooter);
         double rx = DGConfig.SERVER.cataclysmRadiusXZ.get();
         double ry = DGConfig.SERVER.cataclysmRadiusY.get();
@@ -267,6 +274,8 @@ public class CataclysmArrowEvents {
             double nz = delta.z / rx;
             double ellipse = nx * nx + ny * ny + nz * nz;
             if (ellipse > 1.0) continue;
+
+            if (grievousWounds) GrievousWoundsLogic.apply(target);
 
             double t = 1.0 - Math.sqrt(ellipse);
             float impact = (float) ((13.0 + 22.0 * t * t + target.getMaxHealth() * DGConfig.SERVER.cataclysmImpactHpRatio.get() * t)
@@ -297,7 +306,8 @@ public class CataclysmArrowEvents {
                                 level.dimension(),
                                 0,
                                 now + 32,
-                                shooter == null ? null : shooter.getUUID()
+                                shooter == null ? null : shooter.getUUID(),
+                                grievousWounds
                         )
                 );
             }
@@ -328,7 +338,7 @@ public class CataclysmArrowEvents {
         }
     }
 
-    private static void applyCollapseTrueDamage(ServerLevel level, Vec3 center, UUID shooterId) {
+    private static void applyCollapseTrueDamage(ServerLevel level, Vec3 center, UUID shooterId, boolean grievousWounds) {
         Entity attacker = shooterId == null ? null : level.getEntity(shooterId);
 
         double rx = DGConfig.SERVER.cataclysmRadiusXZ.get();
@@ -344,6 +354,8 @@ public class CataclysmArrowEvents {
             double ny = delta.y / ry;
             double nz = delta.z / rx;
             if (nx * nx + ny * ny + nz * nz > 1.0) continue;
+
+            if (grievousWounds) GrievousWoundsLogic.apply(target);
 
             // 额外附加玩家来源虚空伤害（setHealth 无法归属，先做伤害）
             if (attacker != null) {
@@ -362,6 +374,12 @@ public class CataclysmArrowEvents {
 
     private static Holder<DamageType> getDamageType(ServerLevel level, ResourceKey<DamageType> key) {
         return level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key);
+    }
+
+    private static void applyGrievousWoundsIfInstalled(LivingEntity target, Entity attacker) {
+        if (attacker instanceof ServerPlayer player && GrievousWoundsLogic.playerHasHeldModule(player)) {
+            GrievousWoundsLogic.apply(target);
+        }
     }
 
     private static ItemStack findRangedHostStack(ServerPlayer player) {

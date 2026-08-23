@@ -137,6 +137,7 @@
   "tooltip.dgmodules.phase_shield.key": "Default key: G (configurable)",
   "hud.dgmodules.phase_shield.on": "Phase Shield enabled - it won't last long, get out of danger!",
   "hud.dgmodules.phase_shield.time": "Estimated time remaining: %s s",
+  "hud.dgmodules.phase_shield.emergency": "EMERGENCY",
 
   "item.dgmodules.dimension_anchor_module": "Dimension Anchor Module",
   "module_type.draconicevolution.dimension_anchor.name": "Dimension Anchor",
@@ -189,5 +190,21 @@
   "tooltip.dgmodules.chaos_crystal_breaker.radius": "Chaos Guardian damage radius: %s blocks",
   "tooltip.dgmodules.chaos_crystal_breaker.use": "Right-click one of the 14 guardian crystal entities or its support block to install it. Consumed on installation.",
   "block.dgmodules.dont_ignite": "Do Not Ignite",
-  "tooltip.dgmodules.host_integrity.uuid": "Stable UUID: %s"
+  "message.dgmodules.dont_ignite.start": "Oh no, what have you done? The draconic reactor is about to explode!",
+  "message.dgmodules.dont_ignite.warning": "Oh no, oh no!",
+  "message.dgmodules.dont_ignite.fake_explosion": "Uh... actually, never mind.",
+  "tooltip.dgmodules.host_integrity.uuid": "Stable UUID: %s",
+  "item.dgmodules.grievous_wounds_module": "Grievous Wounds Module",
+  "module_type.draconicevolution.grievous_wounds.name": "Grievous Wounds",
+  "module.dgmodules.grievous_wounds.desc": "Scans final max health, reduces the target's max health on hit, and prevents health increases.",
+  "tooltip.dgmodules.grievous_wounds.duration": "Lasts 10 seconds; 2 max health is removed per hit up to 600, otherwise 5% of the original max health is removed. Max health cannot fall below 65% of its original value.",
+  "advancements.dgmodules.modules.grievous_wounds_module.title": "Beyond Remedy",
+  "advancements.dgmodules.modules.grievous_wounds_module.description": "Obtain a chaotic-tier Grievous Wounds Module",
+  "screen.dgmodules.module_rule": "DGmodules Module Rules",
+  "screen.dgmodules.module_rule.button": "DGmodules Module Rules",
+  "screen.dgmodules.module_rule.custom": "Custom...",
+  "module.dgmodules.tier.lightweight": "Lightweight",
+  "module.dgmodules.tier.balanced": "Balanced",
+  "module.dgmodules.tier.original": "Original",
+  "module.dgmodules.disabled": "This item is disabled under the current configuration"
 }

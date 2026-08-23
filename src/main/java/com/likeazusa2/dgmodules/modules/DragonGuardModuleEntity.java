@@ -70,6 +70,7 @@ public class DragonGuardModuleEntity extends ModuleEntity<NoData> {
      */
     public static void tryGuardPlayer(ServerPlayer sp) {
         if (sp == null || sp.level().isClientSide) return;
+        if (com.likeazusa2.dgmodules.logic.GrievousWoundsLogic.isDeathLocked(sp)) return;
 
         long now = sp.serverLevel().getGameTime();
         if (alreadyTriggeredRecently(sp, now)) return;

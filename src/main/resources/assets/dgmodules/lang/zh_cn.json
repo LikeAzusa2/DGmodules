@@ -137,6 +137,7 @@
   "tooltip.dgmodules.phase_shield.key": "默认按键：G（可配置）",
   "hud.dgmodules.phase_shield.on": "相位护盾已开启，持续时间有限，请尽快脱离危险！",
   "hud.dgmodules.phase_shield.time": "预计剩余时间：%s 秒",
+  "hud.dgmodules.phase_shield.emergency": "紧急",
 
   "item.dgmodules.dimension_anchor_module": "维度锚定模块",
   "module_type.draconicevolution.dimension_anchor.name": "维度锚定",
@@ -191,5 +192,22 @@
   "tooltip.dgmodules.chaos_crystal_breaker.use": "右键14个混沌水晶实体或其下方方块安装装置，安装后消耗道具。",
 
   "block.dgmodules.dont_ignite": "不要点燃",
-  "tooltip.dgmodules.host_integrity.uuid": "稳定 UUID：%s"
+  "message.dgmodules.dont_ignite.start": "天啊，你都干了些什么？神龙反应堆快要爆炸了！",
+  "message.dgmodules.dont_ignite.warning": "坏了，坏了！",
+  "message.dgmodules.dont_ignite.fake_explosion": "呃……其实没有。",
+  "tooltip.dgmodules.host_integrity.uuid": "稳定 UUID：%s",
+
+  "item.dgmodules.grievous_wounds_module": "重伤模块",
+  "module_type.draconicevolution.grievous_wounds.name": "重伤",
+  "module.dgmodules.grievous_wounds.desc": "扫描目标最终最大生命值，命中后施加重伤并削减生命上限（最低保留原上限的65%），同时阻止生命值上升。",
+  "tooltip.dgmodules.grievous_wounds.duration": "重伤持续 10 秒；600 点以内每次削减 2 点，超过 600 点每次削减原始上限的 5%。",
+  "advancements.dgmodules.modules.grievous_wounds_module.title": "药石无医",
+  "advancements.dgmodules.modules.grievous_wounds_module.description": "获得一个混沌级重伤模块",
+  "screen.dgmodules.module_rule": "DG模块规则",
+  "screen.dgmodules.module_rule.button": "DG模块规则",
+  "screen.dgmodules.module_rule.custom": "自定义...",
+  "module.dgmodules.tier.lightweight": "轻量",
+  "module.dgmodules.tier.balanced": "平衡",
+  "module.dgmodules.tier.original": "原味",
+  "module.dgmodules.disabled": "此物品在当前配置下被禁用"
 }

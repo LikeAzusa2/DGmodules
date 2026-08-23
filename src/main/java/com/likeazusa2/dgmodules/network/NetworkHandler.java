@@ -89,6 +89,12 @@ public class NetworkHandler {
                 S2CDimensionAnchorRing::handle
         );
 
+        registrar.playToClient(
+                S2CModuleRule.TYPE,
+                S2CModuleRule.STREAM_CODEC,
+                S2CModuleRule::handle
+        );
+
     }
 
     public static void sendToServer(CustomPacketPayload payload) {

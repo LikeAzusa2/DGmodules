@@ -267,6 +267,7 @@ public class ChaosLaserLogic {
 
     private static void fireBeam(ServerPlayer sp, ItemStack staff, boolean execute) {
         ServerLevel level = sp.serverLevel();
+        boolean applyGrievousWounds = GrievousWoundsLogic.hostHasModule(staff);
 
         Vec3 look = sp.getLookAngle().normalize();
         Vec3 eye = sp.getEyePosition().add(look.scale(0.35)).add(0, -0.08, 0);
@@ -292,6 +293,9 @@ public class ChaosLaserLogic {
                 LivingEntity le = (LivingEntity) e;
                 var hitOpt = le.getBoundingBox().inflate(0.3).clip(eye, finalEnd);
                 if (hitOpt.isEmpty()) continue;
+                if (applyGrievousWounds) {
+                    GrievousWoundsLogic.apply(le);
+                }
                 kill(le, chaosDamage(sp));
             }
         } else {
@@ -313,6 +317,9 @@ public class ChaosLaserLogic {
             }
 
             if (best != null) {
+                if (applyGrievousWounds) {
+                    GrievousWoundsLogic.apply(best);
+                }
                 float damage = (float) DGConfig.SERVER.chaosLaserNormalBaseDamage.get().doubleValue();
                 best.hurt(chaosDamage(sp), damage);
             }

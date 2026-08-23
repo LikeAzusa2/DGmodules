@@ -33,7 +33,7 @@ public class DontIgniteBlockEntity extends BlockEntity {
         this.announcedBad = false;
 
         if (player instanceof ServerPlayer sp) {
-            sp.sendSystemMessage(Component.literal("天啊，你都干了些什么，他快爆炸了，里面装着快引爆的神龙反应堆!"));
+            sp.sendSystemMessage(Component.translatable("message.dgmodules.dont_ignite.start"));
         }
         setChanged();
     }
@@ -49,14 +49,14 @@ public class DontIgniteBlockEntity extends BlockEntity {
         // 引爆前 2 秒公屏提示（只发一次）
         if (!announcedBad && fuse <= 40) {
             announcedBad = true;
-            broadcast(level, Component.literal("坏了，坏了"));
+            broadcast(level, Component.translatable("message.dgmodules.dont_ignite.warning"));
         }
 
         fuse--;
 
         if (fuse <= 0) {
             explodeFxOnly(level, pos);
-            broadcast(level, Component.literal("hh,其实没有"));
+            broadcast(level, Component.translatable("message.dgmodules.dont_ignite.fake_explosion"));
             // 复原：熄灭
             level.setBlock(pos, state.setValue(DontIgniteBlock.LIT, false), 3);
             fuse = -1;

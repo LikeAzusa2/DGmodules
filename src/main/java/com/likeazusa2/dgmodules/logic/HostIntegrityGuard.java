@@ -420,6 +420,23 @@ public final class HostIntegrityGuard {
         return true;
     }
 
+    /**
+     * Client-side counterpart of {@link #shouldBlockSelectedDrop(ServerPlayer)}.
+     * LocalPlayer removes the selected stack before sending the drop packet, so
+     * this check must run before that local mutation happens.
+     */
+    public static boolean shouldBlockClientSelectedDrop(Player player) {
+        if (player == null) {
+            return false;
+        }
+        if (!hasIntegrityModule(player.getInventory().getSelected())) {
+            return false;
+        }
+        player.displayClientMessage(
+                Component.translatable("message.dgmodules.host_integrity.drop_blocked"), true);
+        return true;
+    }
+
     public static boolean shouldBlockPlayerDrop(Player player, ItemStack stack) {
         if (!(player instanceof ServerPlayer serverPlayer)
                 || !isDropProtectedStack(stack)
@@ -564,8 +581,13 @@ public final class HostIntegrityGuard {
         if (isOwnerAction(player) || isInternalMutation()) {
             return false;
         }
-        if (!isProtectedStack(from) && !hasIntegrityModule(from)
-                && !hasIntegrityModule(to)) {
+        // Curios calls this validation while reconstructing its inventory from
+        // player NBT. The restored stack is not registered as an active host
+        // yet, so checking hasIntegrityModule(to) here would reject the
+        // legitimate saved item and Curios would discard it as invalid.
+        // Runtime protection is still enforced for an already-bound host by
+        // the active-stack/handler barriers and the UUID monitor.
+        if (!isProtectedStack(from) && !isProtectedStack(to)) {
             return false;
         }
         logBlocked(player, "Curios change event", "curios");

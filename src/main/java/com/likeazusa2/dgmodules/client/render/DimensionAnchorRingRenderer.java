@@ -18,7 +18,6 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 /**

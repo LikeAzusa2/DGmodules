@@ -3,6 +3,7 @@ package com.likeazusa2.dgmodules.mixin;
 import com.brandon3055.draconicevolution.api.modules.lib.ModuleHostImpl;
 import com.brandon3055.draconicevolution.items.equipment.ModularStaff;
 import com.likeazusa2.dgmodules.modules.ChaosLaserModuleType;
+import com.likeazusa2.dgmodules.modules.GrievousWoundsModuleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -43,5 +44,6 @@ public abstract class MixinChaoticStaffHost {
         if (!CHAOTIC_STAFF_ID.equals(itemId)) return;
 
         host.addAdditionalType(ChaosLaserModuleType.INSTANCE);
+        host.addAdditionalType(GrievousWoundsModuleType.INSTANCE);
     }
 }

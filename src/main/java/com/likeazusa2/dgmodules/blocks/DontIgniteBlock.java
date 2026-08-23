@@ -80,8 +80,7 @@ public class DontIgniteBlock extends Block implements EntityBlock {
 
             // Consume durability / item just like vanilla.
             if (stack.getItem() instanceof FlintAndSteelItem) {
-                EquipmentSlot slot = (hand == InteractionHand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-                stack.hurtAndBreak(1, player, slot);
+                stack.hurtAndBreak(1, player, slotFromHand(hand));
             } else if (stack.getItem() instanceof FireChargeItem) {
                 stack.shrink(1);
             }

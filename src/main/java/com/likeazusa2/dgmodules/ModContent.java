@@ -98,6 +98,21 @@ public class ModContent {
         return CATACLYSM_ARROW_MODULE.get();
     }
 
+    // Grievous Wounds
+    public static final DeferredHolder<Item, GrievousWoundsModuleItem> GRIEVOUS_WOUNDS_MODULE_ITEM =
+            ITEMS.register("grievous_wounds_module",
+                    () -> new GrievousWoundsModuleItem(new Item.Properties(), ModContent::getGrievousWoundsModule)
+            );
+
+    public static final DeferredHolder<Module<?>, GrievousWoundsModule> GRIEVOUS_WOUNDS_MODULE =
+            DG_MODULES.register("grievous_wounds",
+                    () -> new GrievousWoundsModule(GRIEVOUS_WOUNDS_MODULE_ITEM.get())
+            );
+
+    private static Module<?> getGrievousWoundsModule() {
+        return GRIEVOUS_WOUNDS_MODULE.get();
+    }
+
     public static void init(IEventBus modBus) {
         ITEMS.register(modBus);
         BLOCKS.register(modBus);
@@ -521,6 +536,7 @@ public static final DeferredHolder<CreativeModeTab, CreativeModeTab> DG_MODULES_
                                 output.accept(COMPRESSED_CHAOTIC_DAMAGE_MODULE_ITEM.get());
                                 output.accept(COMPRESSED_CHAOTIC_SPEED_MODULE_ITEM.get());
                                 output.accept(CATACLYSM_ARROW_MODULE_ITEM.get());
+                                output.accept(GRIEVOUS_WOUNDS_MODULE_ITEM.get());
                                 output.accept(FRAME_BREAKER_MODULE_ITEM.get());
                                 output.accept(SATIETY_MODULE_ITEM.get());
                                 output.accept(WYVERN_BLAST_SPACE_MODULE_ITEM.get());

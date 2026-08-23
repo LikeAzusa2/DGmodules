@@ -2,9 +2,7 @@ package com.likeazusa2.dgmodules.logic;
 
 import com.likeazusa2.dgmodules.DGModules;
 import com.likeazusa2.dgmodules.modules.SatietyModuleEntity;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;

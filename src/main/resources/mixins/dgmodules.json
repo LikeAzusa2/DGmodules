@@ -17,15 +17,24 @@
                    "MixinHostIntegrityModuleHost",
                    "MixinHostIntegrityContainerMenu",
                    "MixinGuardianCrystalDefense",
+                   "MixinGrievousWoundsHealth",
+                   "MixinGrievousWoundsDataHealth",
+                   "MixinGrievousWoundsDeath",
+                   "accessor.LivingEntityHealthAccessor",
                    "phase.MixinPhaseShieldBlockDamageLeftClickItem",
                    "phase.MixinPhaseShieldPickable",
                    "phase.MixinPhaseShieldPlayerAttack",
                    "phase.MixinPhaseShieldHurt",
                    "phase.MixinPhaseShieldServerPlayerDeath",
-                   "phase.MixinPhaseShieldEntityRemoval"
+                   "phase.MixinPhaseShieldEntityRemoval",
+                   "MixinModuleGridCheckInstall",
+                   "MixinModuleHostImplAdd",
+                   "MixinSimpleModuleHostAdd"
                ],
     "client":  [
-                   "client.MixinModularChestpieceModelRenderContext"
+                   "client.MixinModularChestpieceModelRenderContext",
+                   "client.MixinHostIntegrityLocalPlayerDrop",
+                   "client.MixinCreateWorldScreen"
                ],
     "server":  [
                    "server.MixinHostIntegrityServerPacket",
