@@ -18,7 +18,7 @@ def getGitTagVersion() {
     try {
         def out = new ByteArrayOutputStream()
         exec {
-            commandLine 'git', 'describe', '--tags', '--abbrev=0'
+            commandLine 'git', 'describe', '--tags', '--match', 'v[0-9]*', '--abbrev=0'
             standardOutput = out
             errorOutput = new ByteArrayOutputStream()
             ignoreExitValue = true
