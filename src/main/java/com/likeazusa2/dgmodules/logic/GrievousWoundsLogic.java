@@ -2,6 +2,7 @@ package com.likeazusa2.dgmodules.logic;
 
 import com.brandon3055.draconicevolution.api.capability.DECapabilities;
 import com.brandon3055.draconicevolution.api.capability.ModuleHost;
+import com.likeazusa2.dgmodules.DGConfig;
 import com.likeazusa2.dgmodules.modules.GrievousWoundsModule;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -25,7 +26,6 @@ public final class GrievousWoundsLogic {
 
     public static final int DURATION_TICKS = 200;
     public static final String PROJECTILE_TAG = "dg_grievous_wounds";
-    private static final float MAX_HEALTH_REDUCTION_CAP = 0.35F;
     private static final ResourceLocation MAX_HEALTH_REDUCTION_ID =
             ResourceLocation.fromNamespaceAndPath("dgmodules", "grievous_wounds_max_health");
 
@@ -79,7 +79,7 @@ public final class GrievousWoundsLogic {
             return;
         }
 
-        float reductionCap = previous.baseMaxHealth() * MAX_HEALTH_REDUCTION_CAP;
+        float reductionCap = previous.baseMaxHealth() * maxHealthReductionFraction();
         if (previous.reduction() + 0.0001F >= reductionCap) {
             // Keep refreshing the anti-healing duration, but stop touching the
             // max-health attribute. Returning only exits this module hook; the
@@ -107,6 +107,11 @@ public final class GrievousWoundsLogic {
 
     public static float calculateReduction(float baseMaxHealth) {
         return baseMaxHealth > 600.0F ? baseMaxHealth * 0.05F : 2.0F;
+    }
+
+    private static float maxHealthReductionFraction() {
+        double minimumHealthRatio = DGConfig.SERVER.grievousWoundsMinimumHealthRatio.get();
+        return (float) (1.0D - Math.max(0.0D, Math.min(1.0D, minimumHealthRatio)));
     }
 
     private static void applyMaxHealthReduction(LivingEntity target, WoundState state) {

@@ -24,8 +24,8 @@ public final class DGConfig {
         public final ModConfigSpec.BooleanValue hostIntegrityProtectArmor;
         public final ModConfigSpec.BooleanValue hostIntegrityProtectHands;
         public final ModConfigSpec.BooleanValue hostIntegrityProtectCurios;
-        public final ModConfigSpec.BooleanValue hostIntegrityProtectInventory;
         public final ModConfigSpec.BooleanValue hostIntegrityLogBlockedOperations;
+        public final ModConfigSpec.DoubleValue grievousWoundsMinimumHealthRatio;
         public final ModConfigSpec.LongValue dragonGuardCost;
         public static ModConfigSpec.LongValue phaseShieldCostPerTick;
         public final ModConfigSpec.IntValue chaosCrystalBreakerCountdownTicks;
@@ -96,13 +96,15 @@ public final class DGConfig {
                     .comment("Protect Curios hosts carrying the Host Integrity module.")
                     .define("protect_curios", true);
 
-            hostIntegrityProtectInventory = b
-                    .comment("Also protect matching hosts while they are in normal inventory slots.")
-                    .define("protect_inventory", false);
-
             hostIntegrityLogBlockedOperations = b
                     .comment("Write a rate-limited server log entry when an external host mutation is blocked.")
                     .define("log_blocked_operations", false);
+            b.pop();
+
+            b.push("grievous_wounds");
+            grievousWoundsMinimumHealthRatio = b
+                    .comment("Minimum fraction of the target's original max health that can remain after Grievous Wounds reductions. Default 0.65 = 65%.")
+                    .defineInRange("minimum_health_ratio", 0.65D, 0.0D, 1.0D);
             b.pop();
 
             b.push("dragon_guard");

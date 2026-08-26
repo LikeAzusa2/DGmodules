@@ -5,7 +5,8 @@ import com.likeazusa2.dgmodules.ModContent;
 import com.likeazusa2.dgmodules.modulerule.ModuleRule;
 import com.likeazusa2.dgmodules.modulerule.ModuleTier;
 import com.likeazusa2.dgmodules.modulerule.ModuleTierRegistry;
-import com.likeazusa2.dgmodules.modulerule.PendingModuleRule;
+import com.likeazusa2.dgmodules.network.C2SModuleRule;
+import com.likeazusa2.dgmodules.network.NetworkHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -24,14 +25,19 @@ import java.util.Set;
 public class ModuleRuleScreen extends Screen {
 
     private final Screen parent;
+    private final boolean submitToServer;
     private final List<ModuleInfo> modules = new ArrayList<>();
     private final Set<ResourceLocation> selected = new LinkedHashSet<>();
     private boolean customMode = false;
+    private boolean submitted = false;
     private ModuleList list;
 
-    public ModuleRuleScreen(Screen parent) {
-        super(Component.translatable("screen.dgmodules.module_rule"));
+    public ModuleRuleScreen(Screen parent, boolean submitToServer) {
+        super(Component.translatable(submitToServer
+                ? "screen.dgmodules.module_rule.prompt"
+                : "screen.dgmodules.module_rule"));
         this.parent = parent;
+        this.submitToServer = submitToServer;
         for (var holder : ModContent.DG_MODULES.getEntries()) {
             Module<?> module = holder.get();
             ResourceLocation id = holder.getId();
@@ -94,17 +100,27 @@ public class ModuleRuleScreen extends Screen {
     }
 
     private void applyTier(ModuleTier tier) {
-        PendingModuleRule.set(new ModuleRule(ModuleRule.RuleMode.TIER, tier, Set.of()));
+        submit(new ModuleRule(ModuleRule.RuleMode.TIER, tier, Set.of()));
         onClose();
     }
 
     private void applyCustom() {
-        PendingModuleRule.set(new ModuleRule(ModuleRule.RuleMode.CUSTOM, ModuleTier.ORIGINAL, Set.copyOf(selected)));
+        submit(new ModuleRule(ModuleRule.RuleMode.CUSTOM, ModuleTier.ORIGINAL, Set.copyOf(selected)));
         onClose();
+    }
+
+    private void submit(ModuleRule rule) {
+        submitted = true;
+        if (submitToServer) {
+            NetworkHandler.sendToServer(new C2SModuleRule(rule));
+        }
     }
 
     @Override
     public void onClose() {
+        if (submitToServer && !submitted) {
+            submit(ModuleRule.ORIGINAL_DEFAULT);
+        }
         if (this.minecraft != null) {
             this.minecraft.setScreen(parent);
         }

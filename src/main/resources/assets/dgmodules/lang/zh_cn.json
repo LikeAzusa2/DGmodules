@@ -204,6 +204,7 @@
   "advancements.dgmodules.modules.grievous_wounds_module.title": "药石无医",
   "advancements.dgmodules.modules.grievous_wounds_module.description": "获得一个混沌级重伤模块",
   "screen.dgmodules.module_rule": "DG模块规则",
+  "screen.dgmodules.module_rule.prompt": "请选择本世界的DG模块规则",
   "screen.dgmodules.module_rule.button": "DG模块规则",
   "screen.dgmodules.module_rule.custom": "自定义...",
   "module.dgmodules.tier.lightweight": "轻量",

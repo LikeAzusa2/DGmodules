@@ -9,10 +9,12 @@ import net.minecraft.world.level.saveddata.SavedData;
 public class ModuleRuleSavedData extends SavedData {
 
     private static final String NAME = "dgmodules_module_rule";
+    private static final int CURRENT_VERSION = 2;
 
     private ModuleRule rule = ModuleRule.ORIGINAL_DEFAULT;
     private boolean initialized = false;
-    private int version = 1;
+    private int version = CURRENT_VERSION;
+    private boolean loadedFromDisk = false;
 
     public ModuleRuleSavedData() {
     }
@@ -30,6 +32,7 @@ public class ModuleRuleSavedData extends SavedData {
         }
         data.initialized = tag.getBoolean("initialized");
         data.version = tag.getInt("version");
+        data.loadedFromDisk = true;
         return data;
     }
 
@@ -58,4 +61,21 @@ public class ModuleRuleSavedData extends SavedData {
         this.initialized = initialized;
         setDirty();
     }
+
+    public boolean isLegacy() {
+        return loadedFromDisk && version < CURRENT_VERSION;
+    }
+
+    public boolean isOldSave(long gameTime) {
+        return isLegacy() || (!loadedFromDisk && gameTime > 0L);
+    }
+
+    /** Marks an existing world as original-rule only and migrates its data. */
+    public void resetToOriginal() {
+        this.rule = ModuleRule.ORIGINAL_DEFAULT;
+        this.initialized = true;
+        this.version = CURRENT_VERSION;
+        setDirty();
+    }
+
 }

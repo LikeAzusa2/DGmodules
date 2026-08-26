@@ -67,6 +67,7 @@ public class ClientTickHandler {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        ModuleRuleClientPrompt.tryShow();
         if (mc.level == null || mc.player == null) {
             hardStopAll(false);
             ClientPhaseShieldSound.stop();

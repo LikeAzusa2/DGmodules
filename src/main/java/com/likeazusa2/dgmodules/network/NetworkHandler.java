@@ -42,6 +42,12 @@ public class NetworkHandler {
                 C2SDimensionAnchorToggle::handle
         );
 
+        registrar.playToServer(
+                C2SModuleRule.TYPE,
+                C2SModuleRule.STREAM_CODEC,
+                C2SModuleRule::handle
+        );
+
         registrar.playToClient(
                 S2CLaserState.TYPE,
                 S2CLaserState.STREAM_CODEC,
@@ -93,6 +99,12 @@ public class NetworkHandler {
                 S2CModuleRule.TYPE,
                 S2CModuleRule.STREAM_CODEC,
                 S2CModuleRule::handle
+        );
+
+        registrar.playToClient(
+                S2CModuleRulePrompt.TYPE,
+                S2CModuleRulePrompt.STREAM_CODEC,
+                S2CModuleRulePrompt::handle
         );
 
     }

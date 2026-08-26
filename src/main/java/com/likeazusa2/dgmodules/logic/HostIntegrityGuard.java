@@ -38,7 +38,9 @@ import java.util.UUID;
  * <p>This class intentionally has no tick method. It keeps identity maps for
  * the currently active equipment/hand/Curios stacks and vetoes writes at the
  * write boundary. Reconciliation is only called by lifecycle or mutation
- * events.</p>
+ * events. Normal inventory slots are always included: allowing an opt-out
+ * leaves stacks there unbound, which lets third-party disarm code bypass all
+ * of the write barriers below.</p>
  */
 public final class HostIntegrityGuard {
 
@@ -89,20 +91,17 @@ public final class HostIntegrityGuard {
                     registerActive(state, serverPlayer, EquipmentSlot.FEET);
                 }
 
+                // The normal inventory is a core stable-host location, rather
+                // than an optional extension. Register it before equipment so
+                // hotbar items remain protected even when the selected slot
+                // changes and regardless of legacy server config values.
+                registerList(state, serverPlayer.getInventory().items, ListKind.ITEMS);
+                registerAllInventoryItems(state, serverPlayer);
+
                 if (DGConfig.SERVER.hostIntegrityProtectHands.get()) {
-                    registerList(state, serverPlayer.getInventory().items, ListKind.ITEMS);
                     registerList(state, serverPlayer.getInventory().offhand, ListKind.OFFHAND);
                     registerActive(state, serverPlayer, EquipmentSlot.MAINHAND);
                     registerActive(state, serverPlayer, EquipmentSlot.OFFHAND);
-                } else if (DGConfig.SERVER.hostIntegrityProtectInventory.get()) {
-                    registerList(state, serverPlayer.getInventory().items, ListKind.ITEMS);
-                }
-
-                if (DGConfig.SERVER.hostIntegrityProtectInventory.get()) {
-                    if (!containsIdentity(state.lists, serverPlayer.getInventory().items)) {
-                        registerList(state, serverPlayer.getInventory().items, ListKind.ITEMS);
-                    }
-                    registerAllInventoryItems(state, serverPlayer);
                 }
 
                 if (DGConfig.SERVER.hostIntegrityProtectCurios.get() && ModList.get().isLoaded("curios")) {
@@ -723,9 +722,7 @@ public final class HostIntegrityGuard {
         return switch (binding.kind) {
             case ARMOR -> DGConfig.SERVER.hostIntegrityProtectArmor.get();
             case OFFHAND -> DGConfig.SERVER.hostIntegrityProtectHands.get();
-            case ITEMS -> DGConfig.SERVER.hostIntegrityProtectInventory.get()
-                    || (DGConfig.SERVER.hostIntegrityProtectHands.get()
-                    && index == binding.player.getInventory().selected);
+            case ITEMS -> true;
         };
     }
 

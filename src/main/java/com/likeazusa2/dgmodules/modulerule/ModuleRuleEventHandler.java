@@ -1,10 +1,12 @@
 package com.likeazusa2.dgmodules.modulerule;
 
 import com.likeazusa2.dgmodules.network.S2CModuleRule;
+import com.likeazusa2.dgmodules.network.S2CModuleRulePrompt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -22,26 +24,44 @@ public final class ModuleRuleEventHandler {
         MinecraftServer server = event.getServer();
         ServerLevel overworld = server.overworld();
         ModuleRuleSavedData data = ModuleRuleSavedData.get(overworld);
-
-        ModuleRule rule;
-        if (!server.isDedicatedServer() && PendingModuleRule.hasPending()) {
-            rule = PendingModuleRule.take();
-            data.setRule(rule);
-            data.setInitialized(true);
-        } else {
-            rule = data.getRule();
-            if (server.isDedicatedServer()) {
-                data.setInitialized(true);
-            }
+        if (data.isOldSave(overworld.getGameTime())) {
+            data.resetToOriginal();
         }
-
-        applyRule(server, rule);
+        ModuleRule rule = data.getRule();
+        ModulePolicy.setRule(rule);
+        if (data.isInitialized()) {
+            filterRecipes(server);
+        }
     }
 
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             PacketDistributor.sendToPlayer(serverPlayer, new S2CModuleRule(ModulePolicy.getRule()));
+            ModuleRuleSavedData data = ModuleRuleSavedData.get(serverPlayer.serverLevel().getServer().overworld());
+            if (!data.isInitialized()) {
+                PacketDistributor.sendToPlayer(serverPlayer, new S2CModuleRulePrompt());
+            }
+        }
+    }
+
+    public static void acceptRule(ServerPlayer player, ModuleRule rule) {
+        MinecraftServer server = player.serverLevel().getServer();
+        ModuleRuleSavedData data = ModuleRuleSavedData.get(server.overworld());
+        if (data.isInitialized()) {
+            return;
+        }
+
+        ModuleRule selected = rule == null ? ModuleRule.ORIGINAL_DEFAULT : rule;
+        data.setRule(selected);
+        data.setInitialized(true);
+        applyRule(server, selected);
+
+        ClientboundUpdateRecipesPacket recipes =
+                new ClientboundUpdateRecipesPacket(server.getRecipeManager().getRecipes());
+        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+            PacketDistributor.sendToPlayer(online, new S2CModuleRule(selected));
+            online.connection.send(recipes);
         }
     }
 

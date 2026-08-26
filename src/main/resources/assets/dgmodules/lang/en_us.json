@@ -201,6 +201,7 @@
   "advancements.dgmodules.modules.grievous_wounds_module.title": "Beyond Remedy",
   "advancements.dgmodules.modules.grievous_wounds_module.description": "Obtain a chaotic-tier Grievous Wounds Module",
   "screen.dgmodules.module_rule": "DGmodules Module Rules",
+  "screen.dgmodules.module_rule.prompt": "Choose the DGmodules rules for this world",
   "screen.dgmodules.module_rule.button": "DGmodules Module Rules",
   "screen.dgmodules.module_rule.custom": "Custom...",
   "module.dgmodules.tier.lightweight": "Lightweight",
