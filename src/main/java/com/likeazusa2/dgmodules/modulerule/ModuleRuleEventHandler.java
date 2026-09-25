@@ -75,6 +75,12 @@ public final class ModuleRuleEventHandler {
         List<RecipeHolder<?>> kept = new ArrayList<>();
         for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
             ItemStack result = holder.value().getResultItem(registries);
+            // Some recipe implementations have no single item result. Keep those
+            // recipes available and only apply module filtering to concrete items.
+            if (result == null || result.isEmpty()) {
+                kept.add(holder);
+                continue;
+            }
             if (!ModulePolicy.isAllowed(result.getItem())) {
                 continue;
             }
