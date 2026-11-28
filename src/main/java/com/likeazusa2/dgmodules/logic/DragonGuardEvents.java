@@ -75,6 +75,11 @@ public class DragonGuardEvents {
                 return;
             }
 
+            if (event.getSource().getEntity() instanceof ServerPlayer attacker
+                    && ExecutionSlashLogic.isActiveHit(attacker, target)) {
+                ExecutionSlashLogic.clearGuardHostOp(target, hostStack);
+            }
+
             markTriggered(target, now);
             target.level().playSound(
                     null,

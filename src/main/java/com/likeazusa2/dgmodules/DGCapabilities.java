@@ -48,7 +48,8 @@ public class DGCapabilities {
                 ModContent.WYVERN_BLAST_SPACE_MODULE_ITEM.get(),
                 ModContent.DRACONIC_BLAST_SPACE_MODULE_ITEM.get(),
                 ModContent.CHAOTIC_BLAST_SPACE_MODULE_ITEM.get(),
-                ModContent.GRIEVOUS_WOUNDS_MODULE_ITEM.get()
+                ModContent.GRIEVOUS_WOUNDS_MODULE_ITEM.get(),
+                ModContent.EXECUTION_MODULE_ITEM.get()
         );
     }
 

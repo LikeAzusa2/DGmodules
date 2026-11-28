@@ -3,6 +3,7 @@ package com.likeazusa2.dgmodules;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.draconicevolution.api.modules.Module;
 import com.brandon3055.draconicevolution.init.DEModules;
+import com.brandon3055.draconicevolution.api.config.BooleanProperty;
 import com.likeazusa2.dgmodules.blocks.DontIgniteBlock;
 import com.likeazusa2.dgmodules.blocks.DontIgniteBlockEntity;
 import com.likeazusa2.dgmodules.modules.*;
@@ -13,6 +14,7 @@ import com.likeazusa2.dgmodules.item.DraconicShieldDomeEmitterItem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -44,6 +46,14 @@ public class ModContent {
     // 关键：模块注册（用 DE 的 MODULE_KEY）
     public static final DeferredRegister<Module<?>> DG_MODULES =
             DeferredRegister.create(DEModules.MODULE_KEY, DGModules.MODID);
+
+    public static final DeferredRegister.DataComponents DATA_COMPONENTS =
+            DeferredRegister.createDataComponents(DGModules.MODID);
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BooleanProperty>> EXECUTION_ENABLED =
+            DATA_COMPONENTS.registerComponentType("execution_enabled", builder -> builder
+                    .persistent(BooleanProperty.CODEC)
+                    .networkSynchronized(BooleanProperty.STREAM_CODEC));
 
 
     // 彩蛋方块：不要点燃
@@ -113,12 +123,28 @@ public class ModContent {
         return GRIEVOUS_WOUNDS_MODULE.get();
     }
 
+    // Execution Module
+    public static final DeferredHolder<Item, ExecutionModuleItem> EXECUTION_MODULE_ITEM =
+            ITEMS.register("execution_module",
+                    () -> new ExecutionModuleItem(new Item.Properties(), ModContent::getExecutionModule)
+            );
+
+    public static final DeferredHolder<Module<?>, ExecutionModule> EXECUTION_MODULE =
+            DG_MODULES.register("execution",
+                    () -> new ExecutionModule(EXECUTION_MODULE_ITEM.get())
+            );
+
+    private static Module<?> getExecutionModule() {
+        return EXECUTION_MODULE.get();
+    }
+
     public static void init(IEventBus modBus) {
         ITEMS.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ENTITY_TYPES.register(modBus);
         DG_MODULES.register(modBus);
+        DATA_COMPONENTS.register(modBus);
         CREATIVE_TABS.register(modBus);
     }
     public static final DeferredHolder<Item, DraconicShieldDomeEmitterItem> DRACONIC_SHIELD_DOME_EMITTER =
@@ -537,6 +563,7 @@ public static final DeferredHolder<CreativeModeTab, CreativeModeTab> DG_MODULES_
                                 output.accept(COMPRESSED_CHAOTIC_SPEED_MODULE_ITEM.get());
                                 output.accept(CATACLYSM_ARROW_MODULE_ITEM.get());
                                 output.accept(GRIEVOUS_WOUNDS_MODULE_ITEM.get());
+                                output.accept(EXECUTION_MODULE_ITEM.get());
                                 output.accept(FRAME_BREAKER_MODULE_ITEM.get());
                                 output.accept(SATIETY_MODULE_ITEM.get());
                                 output.accept(WYVERN_BLAST_SPACE_MODULE_ITEM.get());

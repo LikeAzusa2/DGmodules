@@ -10,9 +10,8 @@ tasks.named('wrapper', Wrapper).configure {
 }
 
 /**
- * Resolve version from the latest reachable Git tag.
- * - If building from a tagged commit (e.g. 1.0.1), version becomes 1.0.1
- * - If no tag is found / git unavailable (e.g. IDE import), falls back to gradle.properties `mod_version`
+ * Git tag lookup is retained for diagnostics, but the published version is
+ * controlled explicitly by gradle.properties.
  */
 def getGitTagVersion() {
     try {
@@ -34,10 +33,8 @@ def getGitTagVersion() {
     return null
 }
 
-// Resolve version for this build.
-// Prefer the latest reachable Git tag (e.g. 1.0.1). Fall back to gradle.properties `mod_version`.
-def gitVer = getGitTagVersion()
-def resolvedVersion = gitVer ?: mod_version
+// Resolve version for this build from gradle.properties.
+def resolvedVersion = mod_version
 
 version = resolvedVersion
 ext.mod_version = resolvedVersion

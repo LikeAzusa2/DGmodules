@@ -17,5 +17,6 @@ public class PlayerCleanupHandler {
         ChaosLaserLogic.onPlayerLoggedOut(sp);
         PhaseShieldLogic.onPlayerLoggedOut(sp);
         DimensionAnchorLogic.onPlayerLoggedOut(sp);
+        ExecutionSlashLogic.onPlayerLoggedOut(sp);
     }
 }

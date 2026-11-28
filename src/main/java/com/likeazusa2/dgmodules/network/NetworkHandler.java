@@ -8,7 +8,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public class NetworkHandler {
-    public static final String PROTOCOL = "1";
+    public static final String PROTOCOL = "3";
 
     public static void init(IEventBus modBus) {
         modBus.addListener(NetworkHandler::onRegisterPayloads);
@@ -23,6 +23,8 @@ public class NetworkHandler {
                 C2SChaosLaser.STREAM_CODEC,
                 C2SChaosLaser::handle
         );
+
+        registrar.playToServer(C2SExecutionCharge.TYPE, C2SExecutionCharge.STREAM_CODEC, C2SExecutionCharge::handle);
 
         registrar.playToServer(
                 C2SFlightTunerInput.TYPE,
@@ -76,6 +78,9 @@ public class NetworkHandler {
                 S2CCataclysmShockwave.STREAM_CODEC,
                 S2CCataclysmShockwave::handle
         );
+
+        registrar.playToClient(S2CExecutionAnimation.TYPE, S2CExecutionAnimation.STREAM_CODEC, S2CExecutionAnimation::handle);
+        registrar.playToClient(S2CExecutionCutEffect.TYPE, S2CExecutionCutEffect.STREAM_CODEC, S2CExecutionCutEffect::handle);
 
         registrar.playToClient(
                 S2CChaosCrystalSingularity.TYPE,

@@ -14,6 +14,7 @@ public class ServerTickHandler {
         FlightTunerLogic.tick(sp);
         PhaseShieldLogic.tick(sp);
         DimensionAnchorLogic.tick(sp);
+        ExecutionSlashLogic.tick(sp);
 
         // Staggered fallback scan. Event hooks request immediate scans; this
         // catches foreign handlers that bypass all normal inventory events.

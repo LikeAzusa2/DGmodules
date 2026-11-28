@@ -1,12 +1,18 @@
 package com.likeazusa2.dgmodules.client;
 
 import com.brandon3055.draconicevolution.handlers.DESounds;
+import com.brandon3055.draconicevolution.init.DEContent;
+import com.likeazusa2.dgmodules.client.render.ExecutionSlashRenderer;
+import com.likeazusa2.dgmodules.logic.ExecutionSlashGeometry.Adjustment;
+import com.likeazusa2.dgmodules.logic.ExecutionSlashLogic;
+import com.likeazusa2.dgmodules.network.C2SExecutionCharge.Stage;
 import com.likeazusa2.dgmodules.client.sound.ChaosLaserBeamSound;
 import com.likeazusa2.dgmodules.client.sound.ChaosLaserChargingSound;
 import com.likeazusa2.dgmodules.network.C2SChaosLaser;
 import com.likeazusa2.dgmodules.network.C2SFlightTunerInput;
 import com.likeazusa2.dgmodules.network.C2SDimensionAnchorToggle;
 import com.likeazusa2.dgmodules.network.C2SPhaseShieldToggle;
+import com.likeazusa2.dgmodules.network.C2SExecutionCharge;
 import com.likeazusa2.dgmodules.network.NetworkHandler;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -45,6 +51,12 @@ public class ClientTickHandler {
     private static boolean lastPhaseShieldKey = false;
     // dimension anchor toggle (press once)
     private static boolean lastDimensionAnchorKey = false;
+    private static boolean executionCharging;
+    private static boolean executionKeyWasDown;
+    private static int executionChargeId;
+    private static int executionHotbarSlot;
+    private static float executionStartPitch;
+    private static Adjustment executionAdjustment = Adjustment.NONE;
 
     // If server finished/stopped while user keeps holding, suppress until they release
     private static boolean suppressUntilRelease = false;
@@ -64,6 +76,25 @@ public class ClientTickHandler {
         return serverFiring;
     }
 
+    public static boolean isExecutionCharging() {
+        return executionCharging;
+    }
+
+    public static Adjustment executionAdjustment() {
+        return executionCharging ? executionAdjustment : Adjustment.NONE;
+    }
+
+    /** Applies mouse motion to the cut instead of the camera during an active charge. */
+    public static boolean adjustExecutionCut(LocalPlayer player, double mouseX, double mouseY) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!executionCharging || mc.player != player || mc.screen != null || mc.isPaused()) return false;
+        if (mouseX != 0 || mouseY != 0) {
+            executionAdjustment = executionAdjustment.drag(mouseX, mouseY, executionStartPitch,
+                    player.getXRot(), player.getMainArm());
+        }
+        return true;
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -73,6 +104,9 @@ public class ClientTickHandler {
             ClientPhaseShieldSound.stop();
             ClientPhaseShieldSound.stopAllEntitySounds();
             lastPhysicalDown = false;
+            executionCharging = false;
+            executionKeyWasDown = false;
+            ExecutionSlashRenderer.clearWorld();
             suppressUntilRelease = false;
             return;
         }
@@ -86,6 +120,8 @@ public class ClientTickHandler {
             ClientPhaseShieldSound.stop();
             ClientPhaseShieldSound.stopAllEntitySounds();
             lastPhysicalDown = false;
+            stopExecutionCharge();
+            executionKeyWasDown = pollKeyDown(mc, ClientKeybinds.EXECUTION_SLASH_KEY);
             suppressUntilRelease = false;
             return;
         }
@@ -117,6 +153,8 @@ public class ClientTickHandler {
         boolean inCooldown = now < cooldownEndLocal;
 
         boolean physicalDown = pollKeyDown(mc);
+
+        updateExecutionCharge(mc, lp);
 
         // Phase Shield toggle (press once)
         boolean phaseDown = pollKeyDown(mc, ClientKeybinds.PHASE_SHIELD_KEY);
@@ -161,6 +199,41 @@ public class ClientTickHandler {
         // clean up stale instances
         if (chargingSound != null && chargingSound.isDone()) chargingSound = null;
         if (beamSound != null && beamSound.isDone()) beamSound = null;
+    }
+
+    private static void updateExecutionCharge(Minecraft mc, LocalPlayer player) {
+        boolean down = pollKeyDown(mc, ClientKeybinds.EXECUTION_SLASH_KEY);
+        boolean eligible = player.isAlive() && !player.isSpectator() && player.getMainHandItem().is(DEContent.SWORD_CHAOTIC.get());
+        if (executionCharging && (!eligible || player.getInventory().selected != executionHotbarSlot)) {
+            stopExecutionCharge();
+        } else if (executionCharging && !down) {
+            executionCharging = false;
+            float yaw = player.getYRot(), pitch = player.getXRot();
+            ExecutionSlashRenderer.predictRelease(executionChargeId, yaw, pitch, executionAdjustment);
+            NetworkHandler.sendToServer(new C2SExecutionCharge(executionChargeId, Stage.RELEASE, yaw, pitch,
+                    executionAdjustment));
+        } else if (down && !executionKeyWasDown && eligible && ExecutionSlashLogic.hasEnabledExecutionSword(player)) {
+            executionCharging = true;
+            executionHotbarSlot = player.getInventory().selected;
+            int id = ++executionChargeId;
+            float yaw = player.getYRot(), pitch = player.getXRot();
+            executionStartPitch = pitch;
+            executionAdjustment = Adjustment.NONE;
+            ExecutionSlashRenderer.predictStart(id, yaw, pitch);
+            NetworkHandler.sendToServer(new C2SExecutionCharge(id, Stage.START, yaw, pitch));
+        }
+        executionKeyWasDown = down;
+    }
+
+    private static void stopExecutionCharge() {
+        if (!executionCharging) return;
+        executionCharging = false;
+        ExecutionSlashRenderer.cancelLocal(executionChargeId);
+        NetworkHandler.sendToServer(new C2SExecutionCharge(executionChargeId, Stage.CANCEL, 0, 0));
+    }
+
+    public static void onExecutionCanceled(int id) {
+        if (executionChargeId == id) executionCharging = false;
     }
 
     @SubscribeEvent

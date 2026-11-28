@@ -1,0 +1,23 @@
+gradle.beforeProject { project ->
+    project.pluginManager.withPlugin('net.neoforged.moddev') {
+        def quickTest = project.sourceSets.create('quickTest') {
+            java.setSrcDirs([new File(project.rootDir, 'tests/quick-client')])
+            compileClasspath += project.sourceSets.main.output + project.sourceSets.main.compileClasspath
+        }
+
+        project.neoForge.mods.configureEach {
+            if (name == project.property('mod_id')) sourceSet(quickTest)
+        }
+
+        project.neoForge.runs.configureEach {
+            if (name == 'client') {
+                gameDirectory.set(new File(project.rootDir, 'build/quick-client/game'))
+                systemProperty('dgmodules.quickTest', 'true')
+            }
+        }
+
+        project.tasks.matching { it.name == 'runClient' }.configureEach {
+            dependsOn(project.tasks.named(quickTest.classesTaskName))
+        }
+    }
+}

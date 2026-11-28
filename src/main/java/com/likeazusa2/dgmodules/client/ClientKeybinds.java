@@ -35,10 +35,18 @@ public class ClientKeybinds {
             CATEGORY
     );
 
+    public static final KeyMapping EXECUTION_SLASH_KEY = new KeyMapping(
+            "key.dgmodules.execution_slash",
+            InputConstants.Type.MOUSE,
+            GLFW.GLFW_MOUSE_BUTTON_RIGHT,
+            CATEGORY
+    );
+
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(CHAOS_LASER_KEY);
         event.register(PHASE_SHIELD_KEY);
         event.register(DIMENSION_ANCHOR_KEY);
+        event.register(EXECUTION_SLASH_KEY);
     }
 }

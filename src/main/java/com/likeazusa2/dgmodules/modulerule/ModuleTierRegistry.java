@@ -45,7 +45,8 @@ public final class ModuleTierRegistry {
                 "compressed_chaotic_shield_recovery",
                 "compressed_chaotic_large_shield_capacity",
                 "compressed_chaotic_damage",
-                "compressed_chaotic_speed");
+                "compressed_chaotic_speed",
+                "execution");
     }
 
     private static void register(ModuleTier tier, String... ids) {

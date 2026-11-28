@@ -316,6 +316,18 @@
           }
         ]
       }
+    },
+    "has_execution_module": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "dgmodules:execution_module"
+            ]
+          }
+        ]
+      }
     }
   },
   "requirements": [
@@ -344,7 +356,8 @@
       "has_shield_control_booster_module",
       "has_satiety_module",
       "has_chaotic_blast_space_module",
-      "has_host_integrity_module"
+      "has_host_integrity_module",
+      "has_execution_module"
     ]
   ]
 }

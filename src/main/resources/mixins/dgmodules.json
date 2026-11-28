@@ -33,7 +33,11 @@
                ],
     "client":  [
                    "client.MixinModularChestpieceModelRenderContext",
-                   "client.MixinHostIntegrityLocalPlayerDrop"
+                   "client.MixinHostIntegrityLocalPlayerDrop",
+                   "client.MixinExecutionWorldEntity",
+                   "client.MixinExecutionPlayerModel",
+                   "client.MixinExecutionHeldItem",
+                   "client.MixinExecutionMouse"
                ],
     "server":  [
                    "server.MixinHostIntegrityServerPacket",
