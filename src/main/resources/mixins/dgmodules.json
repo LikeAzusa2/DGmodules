@@ -20,7 +20,11 @@
                    "MixinGrievousWoundsHealth",
                    "MixinGrievousWoundsDataHealth",
                    "MixinGrievousWoundsDeath",
+                   "MixinExecutionDeath",
+                   "MixinExecutionHealth",
+                   "MixinExecutionPlayerDeath",
                    "accessor.LivingEntityHealthAccessor",
+                   "accessor.LivingEntityHurtFieldsAccessor",
                    "phase.MixinPhaseShieldBlockDamageLeftClickItem",
                    "phase.MixinPhaseShieldPickable",
                    "phase.MixinPhaseShieldPlayerAttack",
@@ -32,6 +36,7 @@
                    "MixinSimpleModuleHostAdd"
                ],
     "client":  [
+                   "client.MixinExecutionTargetProperty",
                    "client.MixinModularChestpieceModelRenderContext",
                    "client.MixinHostIntegrityLocalPlayerDrop",
                    "client.MixinExecutionWorldEntity",

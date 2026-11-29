@@ -3,6 +3,7 @@ package com.likeazusa2.dgmodules.client.render;
 import com.brandon3055.draconicevolution.client.render.item.RenderModularSword;
 import com.likeazusa2.dgmodules.DGModules;
 import com.likeazusa2.dgmodules.client.ClientTickHandler;
+import com.likeazusa2.dgmodules.client.sound.ExecutionChargeSound;
 import com.likeazusa2.dgmodules.logic.ExecutionSlashGeometry;
 import com.likeazusa2.dgmodules.logic.ExecutionSlashGeometry.Adjustment;
 import com.likeazusa2.dgmodules.network.C2SExecutionCharge.Stage;
@@ -54,7 +55,7 @@ public final class ExecutionSlashRenderer {
             "dgmodules:execution_ribbon", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS,
             1536, false, true, RenderType.CompositeState.builder()
                     .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
                     .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
                     .setCullState(RenderStateShard.NO_CULL)
                     .setWriteMaskState(RenderStateShard.COLOR_WRITE)
@@ -69,7 +70,7 @@ public final class ExecutionSlashRenderer {
      * behind the seam the blade has opened.
      */
     private static final float LEADING_EDGE_HEAD = .62F;
-    private static final float LEADING_EDGE_WIDTH = .010F;
+    private static final float LEADING_EDGE_WIDTH = .005F;
 
     private static final Map<Integer, Animation> ANIMATIONS = new HashMap<>();
     private static ClientLevel world;
@@ -81,11 +82,12 @@ public final class ExecutionSlashRenderer {
     private ExecutionSlashRenderer() {}
 
     public static void clearWorld() {
+        // Sound cleanup must not depend on the renderer's world reference: it is also called on
+        // disconnect/world unload, where the renderer may already be world-less.
+        ExecutionChargeSound.clearWorld();
         if (world == null) return;
         ANIMATIONS.clear();
         preparedItem = null;
-        var player = Minecraft.getInstance().player;
-        if (player != null) ExecutionPreviewRenderer.setCharge(player.getId(), false, 0, 0);
         ExecutionRiftRenderer.clearWorld();
         world = null;
         localChargeId = 0;
@@ -103,8 +105,8 @@ public final class ExecutionSlashRenderer {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
         localChargeId = id;
+        ExecutionChargeSound.predictStart(id);
         ANIMATIONS.put(player.getId(), new Animation(id, frameTime(player, partial()), yaw, pitch));
-        ExecutionPreviewRenderer.setCharge(player.getId(), true, yaw, pitch);
     }
 
     public static void predictRelease(int id, float yaw, float pitch) {
@@ -112,11 +114,12 @@ public final class ExecutionSlashRenderer {
     }
 
     public static void predictRelease(int id, float yaw, float pitch, Adjustment adjustment) {
+        // Id-guarded and idempotent: a release that already stopped locally is a no-op.
+        ExecutionChargeSound.predictStop(id);
         var player = Minecraft.getInstance().player;
         Animation animation = player == null ? null : ANIMATIONS.get(player.getId());
         if (animation == null || animation.id != id || animation.released()) return;
         animation.release(frameTime(player, partial()), yaw, pitch, adjustment);
-        ExecutionPreviewRenderer.setCharge(player.getId(), false, 0, 0);
         // Snapshot the world rift at the first predicted local release, not on render frames. The
         // mode is fixed here: the first-person slit is placed on the drawn blade path by the next
         // hand frame, so a camera change afterwards cannot rewind or re-anchor it.
@@ -127,12 +130,11 @@ public final class ExecutionSlashRenderer {
     }
 
     public static void cancelLocal(int id) {
+        ExecutionChargeSound.predictStop(id);
         var player = Minecraft.getInstance().player;
-        if (player != null && localChargeId == id) {
-            ANIMATIONS.remove(player.getId());
-            ExecutionPreviewRenderer.setCharge(player.getId(), false, 0, 0);
-        }
-        if (player != null) ExecutionRiftRenderer.onCancel(player.getId(), id);
+        if (player == null) return;
+        if (localChargeId == id) ANIMATIONS.remove(player.getId());
+        ExecutionRiftRenderer.onCancel(player.getId(), id);
     }
 
     public static void setAnimation(S2CExecutionAnimation msg) {
@@ -145,18 +147,21 @@ public final class ExecutionSlashRenderer {
             // Apply the rift-state cancellation before the local current-charge guard: a late
             // CANCEL for the previously released rift must still clear that rift after a new
             // START arrived. It only touches the rift whose id matches, so a different id never
-            // cancels the current animation or preview.
+            // cancels the current animation.
             ExecutionRiftRenderer.onCancel(msg.playerId(), msg.chargeId());
+            // Server-authoritative CANCEL also stops the loop. The sound manager matches the
+            // charge id itself, so a late CANCEL for an old id cannot stop the current one.
+            ExecutionChargeSound.onAnimation(msg);
             if (local && localChargeId != msg.chargeId()) return;
             if (animation != null && animation.id == msg.chargeId()) ANIMATIONS.remove(msg.playerId());
-            if (local) {
-                ClientTickHandler.onExecutionCanceled(msg.chargeId());
-                ExecutionPreviewRenderer.setCharge(msg.playerId(), false, 0, 0);
-            }
+            if (local) ClientTickHandler.onExecutionCanceled(msg.chargeId());
             return;
         }
         if (local && localChargeId != msg.chargeId()) return;
         if (local && animation == null) return; // Do not resurrect a canceled or expired action.
+        // Remote START/RELEASE feed the sound after the guards above; the local START echo is
+        // idempotent inside the manager and never duplicates the predicted instance.
+        ExecutionChargeSound.onAnimation(msg);
         if (animation == null || animation.id != msg.chargeId()) {
             animation = new Animation(msg.chargeId(), msg.startTick(), msg.startYaw(), msg.startPitch());
             ANIMATIONS.put(msg.playerId(), animation);
@@ -217,8 +222,8 @@ public final class ExecutionSlashRenderer {
         var buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
         drawSword(stack, sword, frame.sword(), context, stackPose, buffers, light);
-        drawLeadingEdge(cut, age, stackPose.last().pose(), buffers);
         calibrateRift(cut, clip, animation.id);
+        drawLeadingEdge(cut, age, animation.id, stackPose.last().pose(), buffers);
         if (player.isInvisible()) return;
 
         PlayerModel<?> model = renderer.getModel();
@@ -251,14 +256,8 @@ public final class ExecutionSlashRenderer {
         }
     }
 
-    /**
-     * Sharp, narrow red-white leading edge that follows the blade tip only during the rigid
-     * first-person outward draw ({@code .75..3} ticks) and stops at tick 3, so nothing stale is
-     * left on the return. It is the moving blade highlight of the zipper slit: its front stays at
-     * or just behind the world seam (the near-hand point is nearer the camera than the slit), and
-     * it marks the place the seam is being opened.
-     */
-    private static void drawLeadingEdge(ExecutionSwordPose.Cut cut, float age, Matrix4f matrix,
+    /** Layered near-tip light, sharing the world zipper's palette and completion fade. */
+    private static void drawLeadingEdge(ExecutionSwordPose.Cut cut, float age, int chargeId, Matrix4f matrix,
                                         MultiBufferSource buffers) {
         if (cut == null) return;
         float setup = ExecutionSwordPose.FIRST_PERSON_SETUP_TICKS;
@@ -269,39 +268,51 @@ public final class ExecutionSlashRenderer {
         float start = Math.max(setup, age - LEADING_EDGE_TICKS);
         float span = age - start;
         if (span <= .02F) return;
-        float ramp = Mth.clamp((age - setup) / .35F, 0, 1);
+        float ramp = Mth.clamp((age - setup) / .35F, 0, 1)
+                * ExecutionRiftRenderer.leadingEdgeOpacity(chargeId, age);
+        if (ramp <= 0) return;
         // Never lead the seam: the head of the mark points at the spot the world rift has already
         // opened, from a point slightly further back on the blade's own path.
         float head = Math.min(age, start + span * LEADING_EDGE_HEAD);
 
         var consumer = buffers.getBuffer(RIBBON_TYPE);
         Vec3 after = bladeEdge(cut, head);
-        for (int i = 0; i < LEADING_EDGE_SEGMENTS; i++) {
-            float u0 = (float) i / LEADING_EDGE_SEGMENTS;
-            float u1 = (float) (i + 1) / LEADING_EDGE_SEGMENTS;
-            Vec3 p0 = bladeEdge(cut, Mth.lerp(u0, start, head));
-            Vec3 p1 = bladeEdge(cut, Mth.lerp(u1, start, head));
-            Vec3 t0 = tangent(cut, Mth.lerp(u0, start, head), start, after, head);
-            Vec3 t1 = tangent(cut, Mth.lerp(u1, start, head), start, after, head);
-            // Width tapers toward the trailing end so the leading tip stays sharp.
-            float w0 = LEADING_EDGE_WIDTH * (0.25F + 0.75F * u0) * ramp;
-            float w1 = LEADING_EDGE_WIDTH * (0.25F + 0.75F * u1) * ramp;
-            Vec3 n0 = new Vec3(-t0.y, t0.x, 0);
-            Vec3 n1 = new Vec3(-t1.y, t1.x, 0);
-            if (n0.lengthSqr() < 1.0e-8) n0 = new Vec3(0, 1, 0);
-            if (n1.lengthSqr() < 1.0e-8) n1 = new Vec3(0, 1, 0);
-            n0 = n0.normalize().scale(w0);
-            n1 = n1.normalize().scale(w1);
-            // Red rim, then a hot white core on top for a crisp leading edge.
-            edgeVertex(consumer, matrix, p0.add(n0), 176, 8, 22, ramp);
-            edgeVertex(consumer, matrix, p1.add(n1), 176, 8, 22, ramp);
-            edgeVertex(consumer, matrix, p1.subtract(n1), 176, 8, 22, ramp);
-            edgeVertex(consumer, matrix, p0.subtract(n0), 176, 8, 22, ramp);
-
-            edgeVertex(consumer, matrix, p0.add(n0.scale(.42)), 255, 236, 240, ramp);
-            edgeVertex(consumer, matrix, p1.add(n1.scale(.42)), 255, 236, 240, ramp);
-            edgeVertex(consumer, matrix, p1.subtract(n1.scale(.42)), 255, 236, 240, ramp);
-            edgeVertex(consumer, matrix, p0.subtract(n0.scale(.42)), 255, 236, 240, ramp);
+        for (int layer = 0; layer < 3; layer++) {
+            float width = LEADING_EDGE_WIDTH * switch (layer) {
+                case 0 -> ExecutionRiftRenderer.GLOW_HALF_WIDTH / ExecutionRiftRenderer.PEAK_HALF_WIDTH;
+                case 1 -> 1F;
+                default -> ExecutionRiftRenderer.CORE_HALF_WIDTH / ExecutionRiftRenderer.PEAK_HALF_WIDTH;
+            };
+            float alpha = layer == 0 ? .20F : layer == 1 ? .50F : .90F;
+            int tint = ExecutionBladeModel.trailColor(layer == 2 ? .80F : 0F);
+            int red = tint >> 16 & 255, green = tint >> 8 & 255, blue = tint & 255;
+            for (int i = 0; i < LEADING_EDGE_SEGMENTS; i++) {
+                float u0 = (float) i / LEADING_EDGE_SEGMENTS;
+                float u1 = (float) (i + 1) / LEADING_EDGE_SEGMENTS;
+                Vec3 p0 = bladeEdge(cut, Mth.lerp(u0, start, head));
+                Vec3 p1 = bladeEdge(cut, Mth.lerp(u1, start, head));
+                Vec3 t0 = tangent(cut, Mth.lerp(u0, start, head), start, after, head);
+                Vec3 t1 = tangent(cut, Mth.lerp(u1, start, head), start, after, head);
+                // Width tapers toward the trailing end so the leading tip stays sharp.
+                float w0 = width * (0.25F + 0.75F * u0) * ramp;
+                float w1 = width * (0.25F + 0.75F * u1) * ramp;
+                Vec3 n0 = new Vec3(-t0.y, t0.x, 0);
+                Vec3 n1 = new Vec3(-t1.y, t1.x, 0);
+                if (n0.lengthSqr() < 1.0e-8) n0 = new Vec3(0, 1, 0);
+                if (n1.lengthSqr() < 1.0e-8) n1 = new Vec3(0, 1, 0);
+                n0 = n0.normalize().scale(w0);
+                n1 = n1.normalize().scale(w1);
+                // Two adjacent strips: transparent outside, softly visible at the centre line.
+                float a0 = alpha * ramp * u0, a1 = alpha * ramp * u1;
+                edgeVertex(consumer, matrix, p0.add(n0), red, green, blue, 0);
+                edgeVertex(consumer, matrix, p1.add(n1), red, green, blue, 0);
+                edgeVertex(consumer, matrix, p1, red, green, blue, a1);
+                edgeVertex(consumer, matrix, p0, red, green, blue, a0);
+                edgeVertex(consumer, matrix, p0, red, green, blue, a0);
+                edgeVertex(consumer, matrix, p1, red, green, blue, a1);
+                edgeVertex(consumer, matrix, p1.subtract(n1), red, green, blue, 0);
+                edgeVertex(consumer, matrix, p0.subtract(n0), red, green, blue, 0);
+            }
         }
     }
 
@@ -579,7 +590,6 @@ public final class ExecutionSlashRenderer {
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         syncWorld();
-        ExecutionPreviewRenderer.render(event);
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();

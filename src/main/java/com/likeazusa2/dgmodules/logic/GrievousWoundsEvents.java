@@ -85,6 +85,10 @@ public final class GrievousWoundsEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity target = event.getEntity();
+        // A scoped direct execution against a target with no active wound and no death lock skips
+        // this module's own zero-health finalization/death lock; a wounded or locked target still
+        // gets its death lock established here.
+        if (GrievousWoundsLogic.skipsOwnDeathFinalization(target, event.getSource())) return;
         if (GrievousWoundsLogic.isActive(target)) {
             GrievousWoundsLogic.markDeathLock(target);
         }
@@ -95,11 +99,17 @@ public final class GrievousWoundsEvents {
      * authoritative death of a wounded or death-locked target. This is
      * deliberately based only on the cancellable death event, so it also
      * covers revival mechanics from otherwise unknown mods.
+     *
+     * <p>A scoped direct execution is exempt only when the target has neither an active wound nor a
+     * death lock, so this module never cancels a death listener's cancellation for such a plain
+     * execution. A wounded or death-locked target keeps the previous behavior: this handler lays
+     * down the death lock and re-enables the authoritative death.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void enforceWoundedDeath(LivingDeathEvent event) {
         LivingEntity target = event.getEntity();
         if (target.level().isClientSide()) return;
+        if (GrievousWoundsLogic.skipsOwnDeathFinalization(target, event.getSource())) return;
         if (!GrievousWoundsLogic.isActive(target)
                 && !GrievousWoundsLogic.isDeathLocked(target)) return;
 

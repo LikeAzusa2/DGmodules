@@ -18,6 +18,62 @@ public final class ExecutionSlashGeometry {
         return distanceSqr > 0.01 && distanceSqr <= RANGE * RANGE && look.dot(delta.normalize()) >= CONE_DOT;
     }
 
+    /** Finds a contact within the slash cone and range, including off-axis edges of the box. */
+    static Vec3 hitboxHit(Vec3 eye, AABB box, Vec3 look) {
+        Vec3 nearest = clamp(box, eye);
+        Vec3 delta = nearest.subtract(eye);
+        double rangeSqr = RANGE * RANGE;
+        if (delta.lengthSqr() > rangeSqr) return null;
+        if (look.dot(delta) >= CONE_DOT * delta.length()) return nearest;
+
+        Vec3 contact = box.clip(eye, eye.add(look.scale(RANGE))).orElse(null);
+        double reach = RANGE;
+        if (contact != null && contact.distanceToSqr(eye) <= rangeSqr) {
+            reach = eye.distanceTo(contact);
+        } else {
+            // Each clamped ray point is as far forward as the box permits at its
+            // distance. Find where its cone margin peaks, stopping at the range limit.
+            double max = RANGE / CONE_DOT;
+            reach = 0;
+            Vec3 best = delta;
+            for (int i = 0; i < 20; i++) {
+                double t = (reach + max) * 0.5;
+                Vec3 candidate = clamp(box, eye.add(look.scale(t))).subtract(eye);
+                double distanceSqr = candidate.lengthSqr();
+                double coneDistance = CONE_DOT * t;
+                if (distanceSqr > rangeSqr || distanceSqr < coneDistance * coneDistance) {
+                    max = t;
+                } else {
+                    reach = t;
+                    best = candidate;
+                }
+            }
+            if (look.dot(best) < CONE_DOT * best.length()) return null;
+            contact = eye.add(best);
+        }
+
+        // The clamped ray enters the cone before this contact. Find its first entry
+        // so overlapping parts can be ranked by where the slash reaches them.
+        double low = 0;
+        for (int i = 0; i < 16; i++) {
+            double t = (low + reach) * 0.5;
+            Vec3 candidate = clamp(box, eye.add(look.scale(t)));
+            Vec3 offset = candidate.subtract(eye);
+            if (look.dot(offset) >= CONE_DOT * offset.length()) {
+                reach = t;
+                contact = candidate;
+            } else {
+                low = t;
+            }
+        }
+        return contact;
+    }
+
+    private static Vec3 clamp(AABB box, Vec3 point) {
+        return new Vec3(Mth.clamp(point.x, box.minX, box.maxX), Mth.clamp(point.y, box.minY, box.maxY),
+                Mth.clamp(point.z, box.minZ, box.maxZ));
+    }
+
     public static Vec3 look(float yaw, float pitch) {
         return Vec3.directionFromRotation(pitch, Mth.wrapDegrees(yaw));
     }
@@ -100,7 +156,12 @@ public final class ExecutionSlashGeometry {
     }
 
     public static CutPlane cutPlane(Vec3 attackerPosition, Vec3 eye, AABB bounds, Aim aim) {
-        CutPlane base = cutPlane(attackerPosition, eye, bounds, aim.swipe());
+        Vec3 center = bounds.getCenter();
+        return cutPlaneAt(attackerPosition, bounds, bounds.clip(eye, center).orElse(center), aim);
+    }
+
+    static CutPlane cutPlaneAt(Vec3 attackerPosition, AABB bounds, Vec3 contact, Aim aim) {
+        CutPlane base = new CutPlane(contact, planeNormal(attackerPosition, contact, aim.swipe()));
         float offset = aim.cutOffset();
         if (offset == 0) return base;
 

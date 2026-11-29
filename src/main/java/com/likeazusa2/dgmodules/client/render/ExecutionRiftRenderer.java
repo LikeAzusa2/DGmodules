@@ -33,35 +33,10 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * Client-only execution world rift.
- *
- * <p>The rift is a straight, narrow zipper slit: a fixed world line along the swipe, held at a
- * constant width (only the two very ends taper to a point) with the dark core and crimson rim of
- * the previous look. The plane it opens on is fixed once per release, so it never follows the
- * moving camera afterwards.</p>
- *
- * <p>Lifecycle is tick based, measured from the release frame: the slit is revealed from the
- * sword-side end (u=0) toward the other end (u=1), stays fully open at full width and opacity
- * after that, and is removed at tick 20 ({@link #EXPIRE_TICKS}) with no retract or fade.</p>
- *
- * <p>The reveal follows the drawn blade: the sweep factor of the hand pose
- * ({@code Cut.sweep}, exposed as {@link ExecutionSwordPose#firstPersonSweep} /
- * {@link ExecutionSwordPose#position}) for the local first person and the body swing
- * ({@link ExecutionSwordPose#thirdPersonSweep}) otherwise, chosen once at the release. For the
- * local first person the slit is laid on the world call of the same slash by projecting the blade
- * point used by the near-hand highlight at the start and the end of the sweep (see
- * {@link #calibrateFirstPerson}) and intersecting those two lines of sight with the fixed release
- * plane. Until that calibration exists the rift has no slit at all: it is <em>pending</em> and not
- * drawn. If the projection fails it stays undrawn until the age reaches
- * {@link #CALIBRATION_FALLBACK_TICKS}, then locks the fixed Aim base so the effect never snaps
- * during a visible frame. Once settled the slit and the release plane are immutable.</p>
- *
- * <p>Rendering is a single procedural translucent pass with a real alpha blend (never additive), so
- * the near-black core actually covers bright backgrounds. With the dedicated shader the geometry
- * carries static UVs: u is the position along the whole slit (so the detail is clipped, not
- * stretched, as the front advances) and v is mapped across the local width. Without the shader the
- * same silhouette is drawn as non-overlapping colour bands: near-black fill, two crimson rims and a
- * thin hot outline.</p>
+ * Straight, world-anchored blade afterimage revealed by the existing zipper sweep.
+ * Three additive layers and deterministic speed flecks fade for one tick after the actual
+ * projected endpoint is reached. Local first person keeps the release-plane calibration;
+ * other views keep the fixed aim basis. Shader and fallback share the same layer profiles.
  */
 @EventBusSubscriber(modid = DGModules.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ExecutionRiftRenderer {
@@ -71,9 +46,20 @@ public final class ExecutionRiftRenderer {
     private static final int BUFFER_SIZE = 4096;
 
     static final float HALF_LENGTH = 1.15F;
-    /** Narrow slit width, hard cap: the width is never broader than this. */
-    static final float PEAK_HALF_WIDTH = 0.075F;
-    static final float EXPIRE_TICKS = 20F;
+    static final float PEAK_HALF_WIDTH = 0.0375F;
+    static final float FADE_TICKS = 1F;
+    static final float CORE_HALF_WIDTH = .006F;
+    static final float GLOW_HALF_WIDTH = .09F;
+    static final int SPARK_COUNT = 6;
+    static final float SPARK_TICKS = .75F;
+    private static final float HEAD_LENGTH = .12F;
+    // Draw broad light first, then the blade-coloured body and near-white core.
+    private static final TrailLayer[] LAYERS = {
+            new TrailLayer(GLOW_HALF_WIDTH, .20F, 0F),
+            new TrailLayer(PEAK_HALF_WIDTH, .50F, 0F),
+            new TrailLayer(CORE_HALF_WIDTH, .90F, .80F)
+    };
+    private record TrailLayer(float halfWidth, float alpha, float whiteMix) {}
 
     /** Distance from the release eye to the fixed release plane. */
     private static final double PLANE_DEPTH = 1.4;
@@ -84,25 +70,10 @@ public final class ExecutionRiftRenderer {
     /** Age at which an uncalibrated slit is replaced by the fixed Aim base instead of staying hidden. */
     private static final float CALIBRATION_FALLBACK_TICKS = 3F;
 
-    // Vertex alpha handed to the custom shader; the fragment shader multiplies it into its own
-    // alpha profile. Fallback bands are near opaque because they are short additive-free fills.
-    private static final int CORE_ALPHA = 243;  // ~.95
-    private static final int EDGE_ALPHA = 255;  // 1
-    // Positions across the (tapered) slit in the fallback bands, 0 = centre line, 1 = outer edge.
-    private static final float EDGE_FILL_INNER = .84F;
-    private static final float RIM_INNER = .88F;
-    /** Relates the geometric taper width (w) to the shader's across coordinate (v). */
     private static final float SHADER_V_HALF = .5F;
-
-    // Static fallback colours: near-black interior fill, red rims, white-hot outer line.
-    private static final int CORE_R = 10, CORE_G = 2, CORE_B = 6, CORE_A = CORE_ALPHA;
-    private static final int RIM_R = 196, RIM_G = 22, RIM_B = 34, RIM_A = EDGE_ALPHA;
-    private static final int HOT_R = 255, HOT_G = 222, HOT_B = 228, HOT_A = EDGE_ALPHA;
-
+    private static final int SOFT_BANDS = 12;
     private static volatile ShaderInstance shader;
 
-    // White vertex tint for the shader pass; the fragment shader owns the actual colour.
-    private static final int WHITE_R = 255, WHITE_G = 255, WHITE_B = 255;
     private static RenderType shaderType;
     private static RenderType fallbackType;
 
@@ -145,17 +116,13 @@ public final class ExecutionRiftRenderer {
             fallbackType = riftType(
                     "dgmodules:execution_rift_fallback",
                     DefaultVertexFormat.POSITION_COLOR,
-                    RenderStateShard.POSITION_COLOR_SHADER
+                    RenderStateShard.RENDERTYPE_LIGHTNING_SHADER
             );
         }
         return fallbackType;
     }
 
-    /**
-     * Shared rift composite: real alpha blending (TRANSLUCENT_TRANSPARENCY, never LIGHTNING's
-     * additive one), regular depth test and colour write. Callers draw centre-first so the
-     * translucent blend still puts the near-black core in front of the red bands.
-     */
+    /** Additive light overlays the scene; depth testing still hides it behind solid blocks. */
     private static RenderType riftType(String name, VertexFormat format,
                                        RenderStateShard.ShaderStateShard shaderState) {
         return RenderType.create(
@@ -168,7 +135,7 @@ public final class ExecutionRiftRenderer {
                 RenderType.CompositeState.builder()
                         .setShaderState(shaderState)
                         .setTextureState(RenderStateShard.NO_TEXTURE)
-                        .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                        .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
                         .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
                         .setCullState(RenderStateShard.NO_CULL)
                         .setOutputState(RenderStateShard.PARTICLES_TARGET)
@@ -208,7 +175,8 @@ public final class ExecutionRiftRenderer {
     static void onRelease(int playerId, int chargeId, Player player, Aim aim, double releaseTick,
                           boolean firstPerson) {
         syncWorld();
-        if (world == null || player == null) return;
+        // Only the caster sees the rift; sword animations and model cuts remain shared.
+        if (world == null || player == null || player != Minecraft.getInstance().player) return;
         Rift live = RIFTS.get(playerId);
         if (live != null && live.chargeId == chargeId) return; // Same charge: keep the anchor.
         Vec3 look = aim.look().normalize();
@@ -217,7 +185,7 @@ public final class ExecutionRiftRenderer {
         Rift rift = new Rift(chargeId, releaseTick, firstPerson, aim.adjustment().active(), center, look,
                 basis(center, aim, look));
         // Only the local first-person slit waits for the hand frame; everything else is settled.
-        rift.slit = firstPerson ? null : rift.base;
+        if (!firstPerson) settle(rift, rift.base);
         if (rift.slit == null) pending = rift;
         RIFTS.put(playerId, rift);
     }
@@ -279,7 +247,7 @@ public final class ExecutionRiftRenderer {
         if (clip == null || from == null || to == null) return;
         Slit projected = project(rift, clip, from, to);
         if (projected == null) return;
-        rift.slit = projected;
+        settle(rift, projected);
         rift.inverse = null;
         rift.camera = null;
     }
@@ -404,7 +372,8 @@ public final class ExecutionRiftRenderer {
                 }
                 float age = (float) (now - rift.releaseTick);
                 if (age < 0) continue;
-                if (age >= EXPIRE_TICKS) {
+                float finish = rift.slit == null ? sweepEnd(rift) : rift.completionAge;
+                if (age >= finish + FADE_TICKS) {
                     iterator.remove();
                     if (pending == rift) pending = null;
                     continue;
@@ -412,7 +381,7 @@ public final class ExecutionRiftRenderer {
                 if (rift.slit == null) {
                     // Never draw the Aim placeholder into a visible frame: wait, then lock the base.
                     if (age < CALIBRATION_FALLBACK_TICKS) continue;
-                    rift.slit = rift.base;
+                    settle(rift, rift.base);
                     rift.inverse = null;
                     rift.camera = null;
                     if (pending == rift) pending = null;
@@ -422,7 +391,6 @@ public final class ExecutionRiftRenderer {
         } finally {
             pose.popPose();
             if (useShader) {
-                setTime((float) (now / 20.0));
                 buffers.endBatch(shaderPass);
             } else {
                 buffers.endBatch(fallbackPass);
@@ -430,53 +398,114 @@ public final class ExecutionRiftRenderer {
         }
     }
 
-    private static void setTime(float seconds) {
-        ShaderInstance current = shader;
-        if (current == null) return;
-        var time = current.getUniform("u_Time");
-        if (time != null) time.set(seconds);
+    /** Solve once, from the animation clock rather than the first frame that observes completion. */
+    private static void settle(Rift rift, Slit slit) {
+        rift.slit = slit;
+        rift.completionAge = ageAt(rift, slit, 1F);
+        for (int i = 0; i < SPARK_COUNT; i++) {
+            rift.sparkAges[i] = ageAt(rift, slit, (i + 1F) / (SPARK_COUNT + 1F));
+        }
+    }
+
+    /** Solve from the release clock, so skipped frames cannot re-emit or prolong flecks. */
+    private static float ageAt(Rift rift, Slit slit, float progress) {
+        float low = 0, high = sweepEnd(rift);
+        for (int i = 0; i < 20; i++) {
+            float middle = (low + high) * .5F;
+            if (advance(slit, sweep(rift, middle)) >= progress) high = middle;
+            else low = middle;
+        }
+        return high;
+    }
+
+    private static float sweepEnd(Rift rift) {
+        return rift.firstPerson ? ExecutionSwordPose.FIRST_PERSON_SLASH_TICKS : ExecutionSwordPose.SLASH_TICKS;
+    }
+
+    private static float opacity(Rift rift, float age) {
+        return rift.slit == null ? 0F : 1F - Mth.clamp((age - rift.completionAge) / FADE_TICKS, 0F, 1F);
+    }
+
+    /** The near-hand hint shares the world trail's endpoint and fade clock. */
+    static float leadingEdgeOpacity(int chargeId, float age) {
+        var player = Minecraft.getInstance().player;
+        Rift rift = player == null ? null : RIFTS.get(player.getId());
+        return rift != null && rift.chargeId == chargeId ? opacity(rift, age) : 0F;
     }
 
     private static void drawRift(VertexConsumer consumer, Matrix4f matrix, Rift rift, float age,
                                  boolean useShader) {
         Slit slit = rift.slit;
         if (slit == null) return;
-        // Fixed shape for the whole life: full length, width and opacity, no close interpolation.
+        float fade = opacity(rift, age);
         float length = slit.halfLength * 2F;
         float end = length * advance(slit, sweep(rift, age));
-        if (end <= .001F) return;
+        if (end <= .001F || fade <= 0F) return;
         float taper = Math.min(MAX_TAPER, Math.min(end / 3F, length / 3F));
-        float peak = PEAK_HALF_WIDTH;
-        Vec3 start = slit.start;
-        // Three contiguous sections inside the current length: a short taper from the sword-side
-        // end, the constant narrow middle and a taper that ends in a point exactly at the front.
-        drawSpan(consumer, matrix, slit, start, 0F, taper, 0F, peak, length, 1F, useShader);
-        if (end - taper > taper) {
-            drawSpan(consumer, matrix, slit, start, taper, end - taper, peak, peak, length, 1F, useShader);
+        for (TrailLayer layer : LAYERS) {
+            float peak = layer.halfWidth;
+            drawSpan(consumer, matrix, slit, layer, 0F, taper, 0F, peak, length, end, fade, useShader);
+            if (end - taper > taper) {
+                drawSpan(consumer, matrix, slit, layer, taper, end - taper, peak, peak,
+                        length, end, fade, useShader);
+            }
+            drawSpan(consumer, matrix, slit, layer, end - taper, end, peak, 0F,
+                    length, end, fade, useShader);
         }
-        drawSpan(consumer, matrix, slit, start, end - taper, end, peak, 0F, length, 1F, useShader);
+        drawSparks(consumer, matrix, rift, age, useShader);
     }
 
-    /**
-     * Draws {@code a0..a1} world blocks along the slit. UVs are the static position along the whole
-     * slit ({@code a / length}), so the detail is clipped rather than stretched as the front moves.
-     */
-    private static void drawSpan(VertexConsumer consumer, Matrix4f matrix, Slit slit, Vec3 start,
-                                 float a0, float a1, float w0, float w1, float length, float fade,
-                                 boolean useShader) {
-        if (a1 <= a0 || length <= 1.0e-5F) return;
-        float u0 = Mth.clamp(a0 / length, 0F, 1F);
-        float u1 = Mth.clamp(a1 / length, 0F, 1F);
-        Vec3 a = start.add(slit.axis.scale(a0));
-        Vec3 b = start.add(slit.axis.scale(a1));
-        if (useShader) {
-            // The shader supplies the profile; Java hands over a neutral white tint, the static
-            // clipped UVs and the per-vertex opacity (the geometry carries the tip taper).
-            quad(consumer, matrix, slit.across, a, b, w0, w1, u0, u1, -1F, 1F,
-                    WHITE_R, WHITE_G, WHITE_B, CORE_ALPHA, fade, true);
-        } else {
-            drawBands(consumer, matrix, slit.across, a, b, w0, w1, u0, u1, fade);
+    /** Static UVs preserve the profile as the zipper exposes more of the fixed world line. */
+    private static void drawSpan(VertexConsumer consumer, Matrix4f matrix, Slit slit, TrailLayer layer,
+                                 float a0, float a1, float w0, float w1, float length, float end,
+                                 float fade, boolean useShader) {
+        if (a1 <= a0) return;
+        float headStart = Math.max(0F, end - HEAD_LENGTH);
+        if (a0 < headStart && a1 > headStart) {
+            float width = Mth.lerp((headStart - a0) / (a1 - a0), w0, w1);
+            drawSpan(consumer, matrix, slit, layer, a0, headStart, w0, width, length, end, fade, useShader);
+            drawSpan(consumer, matrix, slit, layer, headStart, a1, width, w1, length, end, fade, useShader);
+            return;
         }
+        float alpha0 = layer.alpha * fade * (1F + .2F * Mth.clamp((a0 - headStart) / HEAD_LENGTH, 0F, 1F));
+        float alpha1 = layer.alpha * fade * (1F + .2F * Mth.clamp((a1 - headStart) / HEAD_LENGTH, 0F, 1F));
+        drawProfile(consumer, matrix, slit.across, slit.start.add(slit.axis.scale(a0)),
+                slit.start.add(slit.axis.scale(a1)), w0, w1, a0 / length, a1 / length,
+                ExecutionBladeModel.trailColor(layer.whiteMix), alpha0, alpha1, useShader);
+    }
+
+    /** Six release-clock flecks, fixed to this slash rather than spawned per render frame. */
+    private static void drawSparks(VertexConsumer consumer, Matrix4f matrix, Rift rift, float age,
+                                   boolean useShader) {
+        Slit slit = rift.slit;
+        float fade = opacity(rift, age);
+        if (slit == null || fade <= 0F) return;
+        for (int i = 0; i < SPARK_COUNT; i++) {
+            float elapsed = age - rift.sparkAges[i];
+            if (elapsed < 0F || elapsed >= SPARK_TICKS) continue;
+            float t = elapsed / SPARK_TICKS;
+            float side = sparkNoise(rift.chargeId, i, 0) < .5F ? -1F : 1F;
+            float span = .04F + .08F * sparkNoise(rift.chargeId, i, 1);
+            float width = .001F + .001F * sparkNoise(rift.chargeId, i, 2);
+            float offset = side * (.018F + (.025F + .04F * sparkNoise(rift.chargeId, i, 3)) * t);
+            float along = slit.halfLength * 2F * (i + 1F) / (SPARK_COUNT + 1F) - .035F * t;
+            Vec3 head = slit.start.add(slit.axis.scale(along)).add(slit.across.scale(offset));
+            Vec3 tail = head.subtract(slit.axis.scale(span)).add(slit.across.scale(side * .012F));
+            Vec3 middle = tail.lerp(head, .8);
+            int color = ExecutionBladeModel.trailColor(.3F + .4F * sparkNoise(rift.chargeId, i, 4));
+            float alpha = .85F * (1F - t) * fade;
+            drawProfile(consumer, matrix, slit.across, tail, middle, 0F, width, 0F, .8F,
+                    color, 0F, alpha, useShader);
+            drawProfile(consumer, matrix, slit.across, middle, head, width, 0F, .8F, 1F,
+                    color, alpha, 0F, useShader);
+        }
+    }
+
+    private static float sparkNoise(int chargeId, int index, int salt) {
+        int seed = chargeId * 0x9E3779B9 ^ index * 0x85EBCA6B ^ salt * 0xC2B2AE35;
+        seed = (seed ^ seed >>> 16) * 0x7FEB352D;
+        seed = (seed ^ seed >>> 15) * 0x846CA68B;
+        return ((seed ^ seed >>> 16) >>> 8) / 16777215F;
     }
 
     /** 0..1 progress of the mode's outward draw, from the shared sword sweep factors. */
@@ -507,59 +536,46 @@ public final class ExecutionRiftRenderer {
         return Mth.clamp((raw - slit.startU) / span, 0F, 1F);
     }
 
-    /**
-     * Colour-only silhouette: one near-black interior fill plus symmetric red rims, drawn as
-     * non-overlapping across bands over the identical straight slit.
-     */
-    private static void drawBands(VertexConsumer consumer, Matrix4f matrix, Vec3 across, Vec3 a, Vec3 b,
-                                  float w0, float w1, float u0, float u1, float fade) {
-        // Interior: |v| <= EDGE_FILL_INNER (near black, slightly plum).
-        quad(consumer, matrix, across, a, b, w0, w1, u0, u1,
-                0F, EDGE_FILL_INNER, CORE_R, CORE_G, CORE_B, CORE_A, fade, false);
-        quad(consumer, matrix, across, a, b, w0, w1, u0, u1,
-                -EDGE_FILL_INNER, 0F, CORE_R, CORE_G, CORE_B, CORE_A, fade, false);
-        // Symmetric red rims just inside the outline.
-        quad(consumer, matrix, across, a, b, w0, w1, u0, u1,
-                EDGE_FILL_INNER, RIM_INNER, RIM_R, RIM_G, RIM_B, RIM_A, fade, false);
-        quad(consumer, matrix, across, a, b, w0, w1, u0, u1,
-                -RIM_INNER, -EDGE_FILL_INNER, RIM_R, RIM_G, RIM_B, RIM_A, fade, false);
-        // Thin hot line on the outermost sliver, kept distinct from the rim band.
-        quad(consumer, matrix, across, a, b, w0, w1, u0, u1,
-                RIM_INNER, 1F, HOT_R, HOT_G, HOT_B, HOT_A, fade, false);
-        quad(consumer, matrix, across, a, b, w0, w1, u0, u1,
-                -1F, -RIM_INNER, HOT_R, HOT_G, HOT_B, HOT_A, fade, false);
+    /** Shader and fallback share geometry, tint, alpha and transverse profile. */
+    private static void drawProfile(VertexConsumer consumer, Matrix4f matrix, Vec3 across, Vec3 a, Vec3 b,
+                                    float w0, float w1, float u0, float u1, int color,
+                                    float alpha0, float alpha1, boolean useShader) {
+        int r = color >> 16 & 255, g = color >> 8 & 255, bl = color & 255;
+        int bands = useShader ? 1 : SOFT_BANDS;
+        for (int i = 0; i < bands; i++) {
+            float low = -1F + 2F * i / bands;
+            float high = -1F + 2F * (i + 1) / bands;
+            quad(consumer, matrix, across, a, b, w0, w1, u0, u1, low, high,
+                    r, g, bl, alpha0, alpha1, useShader);
+        }
     }
 
-    /**
-     * Emits one longitudinal quad between the endpoints {@code a..b}, bounded by the tapered local
-     * half widths {@code w0..w1} and limited to the across positions {@code vLow..vHigh}
-     * (0 = centre line, +-1 = full width).
-     */
+    /** Emits one profile strip, tapering to the same endpoints in every layer. */
     private static void quad(VertexConsumer consumer, Matrix4f matrix, Vec3 across, Vec3 a, Vec3 b,
                              float w0, float w1, float u0, float u1, float vLow, float vHigh,
-                             int r, int g, int bl, int opacityByte, float alphaScale, boolean useUv) {
-        float alpha = (opacityByte / 255F) * alphaScale;
+                             int r, int g, int bl, float alpha0, float alpha1, boolean useUv) {
         Vec3 aLow = a.add(across.scale(w0 * vLow));
         Vec3 bLow = b.add(across.scale(w1 * vLow));
         Vec3 bHigh = b.add(across.scale(w1 * vHigh));
         Vec3 aHigh = a.add(across.scale(w0 * vHigh));
-        // v across the slit is independent of the taper: the rim profile keeps its fraction of the
-        // local width while w0/w1 shrink the geometry toward the tapered ends.
-        vertex(consumer, matrix, aLow, u0, vLow * SHADER_V_HALF, r, g, bl, alpha, useUv);
-        vertex(consumer, matrix, bLow, u1, vLow * SHADER_V_HALF, r, g, bl, alpha, useUv);
-        vertex(consumer, matrix, bHigh, u1, vHigh * SHADER_V_HALF, r, g, bl, alpha, useUv);
-        vertex(consumer, matrix, aHigh, u0, vHigh * SHADER_V_HALF, r, g, bl, alpha, useUv);
+        vertex(consumer, matrix, aLow, u0, vLow * SHADER_V_HALF, r, g, bl, alpha0, useUv);
+        vertex(consumer, matrix, bLow, u1, vLow * SHADER_V_HALF, r, g, bl, alpha1, useUv);
+        vertex(consumer, matrix, bHigh, u1, vHigh * SHADER_V_HALF, r, g, bl, alpha1, useUv);
+        vertex(consumer, matrix, aHigh, u0, vHigh * SHADER_V_HALF, r, g, bl, alpha0, useUv);
     }
 
     private static void vertex(VertexConsumer consumer, Matrix4f matrix, Vec3 p, float u, float v,
                                int r, int g, int b, float alpha, boolean useUv) {
         var builder = consumer.addVertex(matrix, (float) p.x, (float) p.y, (float) p.z);
+        alpha = Mth.clamp(alpha, 0F, 1F);
         if (useUv) {
-            // Only the shader format (POSITION_TEX_COLOR) carries a UV attribute; the colour-only
-            // fallback (POSITION_COLOR) must not call setUv or the buffer build fails.
-            builder.setUv(Mth.clamp(u, 0, 1), v + .5F);
+            builder.setUv(Mth.clamp(u, 0F, 1F), v + .5F);
+        } else {
+            // Match execution_rift.fsh without writing UVs to POSITION_COLOR vertices.
+            float across = Math.max(0F, 1F - 4F * v * v);
+            alpha *= across * across * (.65F + .35F * Mth.clamp(u, 0F, 1F));
         }
-        builder.setColor(r, g, b, (int) (255 * Mth.clamp(alpha, 0, 1)));
+        builder.setColor(r, g, b, (int) (255 * alpha));
     }
 
     /** Minecraft's Vec3 has no isFinite() in 1.21.1; check the three components directly. */
@@ -609,6 +625,8 @@ public final class ExecutionRiftRenderer {
         final Slit base;
         /** The drawn slit; null only while the local first-person calibration is still missing. */
         Slit slit;
+        float completionAge;
+        final float[] sparkAges = new float[SPARK_COUNT];
         /** Inverse of this frame's world clip and its camera, cached while the calibration waits. */
         Matrix4f inverse;
         Vec3 camera;

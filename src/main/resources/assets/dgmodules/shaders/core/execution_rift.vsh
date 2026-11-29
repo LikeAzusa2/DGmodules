@@ -11,14 +11,12 @@ uniform mat4 ProjMat;
 uniform int FogShape;
 
 out vec2 vRift;
-out float vAlpha;
+out vec4 vColor;
 out float vDistance;
 
 void main() {
     vRift = UV0;
-    // Per-vertex alpha from Java: base opacity (~.95 core, 1 at the edge) times the lifecycle
-    // fade. The fragment shader multiplies it into its own local profile.
-    vAlpha = Color.a;
+    vColor = Color;
     vDistance = fog_distance(Position, FogShape);
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
 }

@@ -11,6 +11,11 @@ import org.spongepowered.asm.mixin.injection.At;
 /**
  * Keeps the vanilla death transaction authoritative after a wounded target
  * has reached zero health. This is intentionally state-based, not mod-based.
+ *
+ * <p>A scoped direct execution is exempt only when the target has neither an active wound nor a
+ * death lock: then there is nothing for this module to enforce and the execution owns the death.
+ * A wounded or death-locked target keeps the previous behavior, so the death lock still keeps the
+ * vanilla die flow authoritative. Every other death keeps the previous behavior.
  */
 @Mixin({LivingEntity.class, ServerPlayer.class})
 public abstract class MixinGrievousWoundsDeath {
@@ -24,6 +29,7 @@ public abstract class MixinGrievousWoundsDeath {
     )
     private boolean dgmodules$allowLockedDeath(boolean canceled, DamageSource source) {
         LivingEntity self = (LivingEntity) (Object) this;
+        if (GrievousWoundsLogic.skipsOwnDeathFinalization(self, source)) return canceled;
         return canceled && !GrievousWoundsLogic.isDeathLocked(self);
     }
 }

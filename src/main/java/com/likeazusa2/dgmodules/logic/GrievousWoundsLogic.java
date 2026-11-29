@@ -49,6 +49,10 @@ public final class GrievousWoundsLogic {
 
     public static void apply(LivingEntity target) {
         if (target.level().isClientSide || !DangerousModuleProtection.canAffect(target)) return;
+        // The execution calls apply() before it opens its ACTIVE scope, so this guard does not
+        // suppress the linked wound; it only prevents a re-entrant call already inside a scoped
+        // execution from moving the max-health baseline under the lethal write.
+        if (ExecutionDeathLogic.isExecuting(target)) return;
         long now = target.level().getGameTime();
         WoundState previous = ACTIVE_WOUNDS.get(target.getUUID());
         if (previous != null && !previous.dimension().equals(target.level().dimension())) {
@@ -173,6 +177,8 @@ public final class GrievousWoundsLogic {
      */
     public static void monitorHealth(LivingEntity target) {
         if (target.level().isClientSide) return;
+        // The direct-execution transaction owns this target's health until it finishes.
+        if (ExecutionDeathLogic.isExecuting(target)) return;
 
         UUID id = target.getUUID();
         if (isDeathLocked(target)) {
@@ -279,6 +285,20 @@ public final class GrievousWoundsLogic {
         return !target.level().isClientSide && DEATH_LOCKED.get(target.getUUID()) == target;
     }
 
+    /**
+     * Whether the state-based wounded/death-locked finalization must stand down for this exact
+     * death. Only a scoped direct execution against a target that has neither an active wound nor
+     * a death lock is exempt: there is nothing for this module to enforce, so the execution owns
+     * the death. When the target is wounded or locked, the existing onDeath / enforceWoundedDeath /
+     * death-mixin behavior must run so the wound module can establish its death lock, refuse an
+     * in-place revival, and keep the vanilla die flow. Every unrelated death keeps the existing
+     * behavior.
+     */
+    public static boolean skipsOwnDeathFinalization(LivingEntity target, DamageSource source) {
+        if (!ExecutionDeathLogic.isScopedExecutionDeath(target, source)) return false;
+        return !isActive(target) && !isDeathLocked(target);
+    }
+
     public static void clearDeathLock(ServerPlayer player) {
         if (player != null) {
             DEATH_LOCKED.remove(player.getUUID());
@@ -293,6 +313,9 @@ public final class GrievousWoundsLogic {
         // Player death must originate from the weapon/damage path itself. The
         // wound monitor does not proactively call ServerPlayer#die.
         if (target instanceof ServerPlayer) return;
+        // A scoped direct execution performs its own scoped death; this module must not start a
+        // second {@code die} call for the same target from its own zero-health finalization.
+        if (ExecutionDeathLogic.isExecuting(target)) return;
 
         UUID id = target.getUUID();
         if (DEATH_FINALIZED.contains(id) || !DEATH_IN_PROGRESS.add(id)) return;

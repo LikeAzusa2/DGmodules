@@ -10,6 +10,21 @@ final class ExecutionBladeModel extends RenderModularSword {
         super(TechLevel.CHAOTIC);
     }
 
+    /** The same RGB palette the DE blade shader uses, without changing its shader uniforms. */
+    static int trailColor() {
+        float[] color = baseColours[TechLevel.CHAOTIC.index];
+        return Math.round(color[0] * 255) << 16 | Math.round(color[1] * 255) << 8 | Math.round(color[2] * 255);
+    }
+
+    /** Blend the blade palette toward white for the energy core and speed flecks. */
+    static int trailColor(float whiteMix) {
+        int base = trailColor();
+        int r = base >> 16 & 255, g = base >> 8 & 255, b = base & 255;
+        return Math.round(r + (255 - r) * whiteMix) << 16
+                | Math.round(g + (255 - g) * whiteMix) << 8
+                | Math.round(b + (255 - b) * whiteMix);
+    }
+
     // The base model factories are called once with private copies of the blade meshes only.
     @Override
     protected ToolPart materialPart(CCModel model) {

@@ -34,5 +34,9 @@ public class ExecutionModule extends BaseModule<NoData> {
         super.addInformation(info, context);
         info.add(Component.translatable("module.dgmodules.execution.desc")
                 .withStyle(ChatFormatting.GRAY));
+        info.add(Component.translatable("module.dgmodules.execution.slash").withStyle(ChatFormatting.GRAY));
+        info.add(Component.translatable("module.dgmodules.execution.uses").withStyle(ChatFormatting.GRAY));
+        info.add(Component.translatable("module.dgmodules.execution.adjust").withStyle(ChatFormatting.GRAY));
+        info.add(Component.translatable("module.dgmodules.execution.targets").withStyle(ChatFormatting.GRAY));
     }
 }

@@ -12,6 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Phase Shield lowest-level interception.
+ *
+ * <p>Every lethal operation on an active (or emergency-activated) shield is intercepted; no caller
+ * is exempt from the {@code setHealth} or {@code tickDeath} interception.
  */
 @Mixin(LivingEntity.class)
 public abstract class MixinPhaseShieldHurt {
@@ -58,4 +61,3 @@ public abstract class MixinPhaseShieldHurt {
     }
 
 }
-

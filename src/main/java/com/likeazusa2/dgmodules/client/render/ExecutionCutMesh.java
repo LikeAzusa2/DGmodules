@@ -24,6 +24,37 @@ final class ExecutionCutMesh {
     record Face(RenderType type, List<Vertex> vertices) {}
     record Split(List<Face> positive, List<Face> negative) {}
 
+    /** Keeps the requested plane when possible, fitting a missed hitbox plane to the posed mesh. */
+    static Split splitModel(List<Face> source, Vec3 point, Vec3 unitNormal) {
+        Split exact = split(source, point, unitNormal);
+        if (exact != null) return exact;
+
+        // A hitbox includes empty space around the model. Move only along the original normal
+        // to the nearest face center whose projection spans both sides of a plane through it.
+        double nearestDistance = Double.POSITIVE_INFINITY;
+        double offset = 0;
+        for (Face face : source) {
+            List<Vertex> vertices = face.vertices();
+            if (vertices.size() != 3 && vertices.size() != 4) continue;
+            double min = Double.POSITIVE_INFINITY;
+            double max = Double.NEGATIVE_INFINITY;
+            double sum = 0;
+            for (Vertex vertex : vertices) {
+                double distance = vertex.position().subtract(point).dot(unitNormal);
+                min = Math.min(min, distance);
+                max = Math.max(max, distance);
+                sum += distance;
+            }
+            double center = sum / vertices.size();
+            if (center - min <= EPSILON || max - center <= EPSILON) continue;
+            if (Math.abs(center) < nearestDistance) {
+                nearestDistance = Math.abs(center);
+                offset = center;
+            }
+        }
+        return Double.isFinite(nearestDistance) ? split(source, point.add(unitNormal.scale(offset)), unitNormal) : null;
+    }
+
     static Split split(List<Face> source, Vec3 point, Vec3 unitNormal) {
         List<Face> positive = new ArrayList<>();
         List<Face> negative = new ArrayList<>();

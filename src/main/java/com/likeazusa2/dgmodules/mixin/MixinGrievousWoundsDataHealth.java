@@ -1,5 +1,6 @@
 package com.likeazusa2.dgmodules.mixin;
 
+import com.likeazusa2.dgmodules.logic.ExecutionDeathLogic;
 import com.likeazusa2.dgmodules.logic.GrievousWoundsLogic;
 import com.likeazusa2.dgmodules.mixin.accessor.LivingEntityHealthAccessor;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -13,10 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Covers health writes that bypass LivingEntity#setHealth while leaving every
- * other synchronized entity field untouched.
- */
+/** Applies the execution guard, then the unchanged wound clamp, to direct health writes. */
 @Mixin(SynchedEntityData.class)
 public abstract class MixinGrievousWoundsDataHealth {
 
@@ -31,6 +29,11 @@ public abstract class MixinGrievousWoundsDataHealth {
                 || !(entity instanceof LivingEntity living)
                 || accessor != LivingEntityHealthAccessor.dgmodules$getHealthDataAccessor()
                 || !(value instanceof Float health)) {
+            return;
+        }
+
+        if (!ExecutionDeathLogic.allowsExecutionHealthWrite(living, health)) {
+            ci.cancel();
             return;
         }
 

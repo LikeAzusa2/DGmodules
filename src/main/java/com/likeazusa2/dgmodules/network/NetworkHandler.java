@@ -8,7 +8,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public class NetworkHandler {
-    public static final String PROTOCOL = "3";
+    public static final String PROTOCOL = "5";
 
     public static void init(IEventBus modBus) {
         modBus.addListener(NetworkHandler::onRegisterPayloads);
@@ -25,6 +25,7 @@ public class NetworkHandler {
         );
 
         registrar.playToServer(C2SExecutionCharge.TYPE, C2SExecutionCharge.STREAM_CODEC, C2SExecutionCharge::handle);
+        registrar.playToServer(C2SExecutionTargets.TYPE, C2SExecutionTargets.STREAM_CODEC, C2SExecutionTargets::handle);
 
         registrar.playToServer(
                 C2SFlightTunerInput.TYPE,

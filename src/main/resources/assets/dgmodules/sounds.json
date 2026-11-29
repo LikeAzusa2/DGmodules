@@ -1,0 +1,19 @@
+{
+  "execution_slash_hit": {
+    "subtitle": "subtitles.dgmodules.execution_slash_hit",
+    "sounds": ["dgmodules:execution_slash_hit"]
+  },
+  "execution_slash_air": {
+    "subtitle": "subtitles.dgmodules.execution_slash_air",
+    "sounds": ["dgmodules:execution_slash_air"]
+  },
+  "execution_charge_loop": {
+    "subtitle": "subtitles.dgmodules.execution_charge_loop",
+    "sounds": [
+      {
+        "name": "dgmodules:execution_charge_loop",
+        "attenuation_distance": 16
+      }
+    ]
+  }
+}

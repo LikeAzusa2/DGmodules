@@ -115,7 +115,6 @@ public class PhaseShieldLogic {
     /** Emergency activation used before lethal damage is finalized. */
     public static boolean tryActivateEmergency(ServerPlayer sp) {
         if (sp == null || sp.isSpectator()) return false;
-
         boolean active = isActive(sp);
         if (active) return true;
 

@@ -176,7 +176,7 @@ public final class ExecutionFragments {
             source.deathTime = deathTime;
         }
 
-        ExecutionCutMesh.Split split = ExecutionCutMesh.split(capture.finish(), cut.point.subtract(position), cut.normal);
+        ExecutionCutMesh.Split split = ExecutionCutMesh.splitModel(capture.finish(), cut.point.subtract(position), cut.normal);
         if (split == null) {
             showCutSparks(cut);
             return;

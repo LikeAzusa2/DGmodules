@@ -5,9 +5,11 @@ import com.brandon3055.draconicevolution.init.DEContent;
 import com.likeazusa2.dgmodules.client.render.ExecutionSlashRenderer;
 import com.likeazusa2.dgmodules.logic.ExecutionSlashGeometry.Adjustment;
 import com.likeazusa2.dgmodules.logic.ExecutionSlashLogic;
+import com.likeazusa2.dgmodules.modules.ExecutionSlashState;
 import com.likeazusa2.dgmodules.network.C2SExecutionCharge.Stage;
 import com.likeazusa2.dgmodules.client.sound.ChaosLaserBeamSound;
 import com.likeazusa2.dgmodules.client.sound.ChaosLaserChargingSound;
+import com.likeazusa2.dgmodules.client.sound.ExecutionChargeSound;
 import com.likeazusa2.dgmodules.network.C2SChaosLaser;
 import com.likeazusa2.dgmodules.network.C2SFlightTunerInput;
 import com.likeazusa2.dgmodules.network.C2SDimensionAnchorToggle;
@@ -55,6 +57,7 @@ public class ClientTickHandler {
     private static boolean executionKeyWasDown;
     private static int executionChargeId;
     private static int executionHotbarSlot;
+    private static long executionStartTick;
     private static float executionStartPitch;
     private static Adjustment executionAdjustment = Adjustment.NONE;
 
@@ -207,14 +210,21 @@ public class ClientTickHandler {
         if (executionCharging && (!eligible || player.getInventory().selected != executionHotbarSlot)) {
             stopExecutionCharge();
         } else if (executionCharging && !down) {
+            if (player.level().getGameTime() - executionStartTick < ExecutionSlashState.CHARGE_TICKS
+                    || !ExecutionSlashLogic.canStartSlash(player)) {
+                stopExecutionCharge();
+                executionKeyWasDown = down;
+                return;
+            }
             executionCharging = false;
             float yaw = player.getYRot(), pitch = player.getXRot();
             ExecutionSlashRenderer.predictRelease(executionChargeId, yaw, pitch, executionAdjustment);
             NetworkHandler.sendToServer(new C2SExecutionCharge(executionChargeId, Stage.RELEASE, yaw, pitch,
                     executionAdjustment));
-        } else if (down && !executionKeyWasDown && eligible && ExecutionSlashLogic.hasEnabledExecutionSword(player)) {
+        } else if (down && !executionKeyWasDown && eligible && ExecutionSlashLogic.canStartSlash(player)) {
             executionCharging = true;
             executionHotbarSlot = player.getInventory().selected;
+            executionStartTick = player.level().getGameTime();
             int id = ++executionChargeId;
             float yaw = player.getYRot(), pitch = player.getXRot();
             executionStartPitch = pitch;
@@ -228,6 +238,7 @@ public class ClientTickHandler {
     private static void stopExecutionCharge() {
         if (!executionCharging) return;
         executionCharging = false;
+        ExecutionChargeSound.predictCancel(executionChargeId);
         ExecutionSlashRenderer.cancelLocal(executionChargeId);
         NetworkHandler.sendToServer(new C2SExecutionCharge(executionChargeId, Stage.CANCEL, 0, 0));
     }

@@ -4,21 +4,227 @@
     "item": "draconicevolution:item_chaotic_damage"
   },
   "ingredients": [
-    {"consume": true, "ingredient": {"item": "draconicevolution:chaotic_core"}},
-    {"consume": true, "ingredient": {"item": "draconicevolution:chaotic_core"}},
-    {"consume": true, "ingredient": {"item": "draconicevolution:chaotic_energy_core"}},
-    {"consume": true, "ingredient": {"item": "draconicevolution:chaotic_energy_core"}},
-    {"consume": true, "ingredient": {"item": "draconicevolution:large_chaos_frag"}},
-    {"consume": true, "ingredient": {"item": "draconicevolution:large_chaos_frag"}},
-    {"consume": true, "ingredient": {"item": "dgmodules:chaotic_hp_damage_module"}},
-    {"consume": true, "ingredient": {"item": "minecraft:wither_rose"}},
-    {"consume": true, "ingredient": {"item": "minecraft:enchanted_golden_apple"}},
-    {"consume": true, "ingredient": {"item": "minecraft:nether_star"}}
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_energy_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_energy_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_energy_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_energy_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_energy_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:chaotic_energy_core"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:large_chaos_frag"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:large_chaos_frag"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:large_chaos_frag"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:large_chaos_frag"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:large_chaos_frag"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:large_chaos_frag"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:large_chaos_frag"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "dgmodules:chaotic_hp_damage_module"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "dgmodules:chaotic_hp_damage_module"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "dgmodules:chaotic_hp_damage_module"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "dgmodules:chaotic_hp_damage_module"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:wither_rose"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:wither_rose"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:wither_rose"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:wither_rose"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:enchanted_golden_apple"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:enchanted_golden_apple"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:enchanted_golden_apple"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:enchanted_golden_apple"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:nether_star"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:nether_star"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "minecraft:nether_star"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "dgmodules:compressed_chaotic_damage_module"
+      }
+    },
+    {
+      "consume": true,
+      "ingredient": {
+        "item": "draconicevolution:reactor_core"
+      }
+    }
   ],
   "result": {
     "id": "dgmodules:execution_module",
     "count": 1
   },
   "techLevel": "chaotic",
-  "totalEnergy": 4000000000
+  "totalEnergy": 400000000000
 }

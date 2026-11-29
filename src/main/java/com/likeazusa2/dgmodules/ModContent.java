@@ -14,6 +14,8 @@ import com.likeazusa2.dgmodules.item.DraconicShieldDomeEmitterItem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -43,6 +45,25 @@ public class ModContent {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, DGModules.MODID);
 
+    // 声音注册
+    public static final DeferredRegister<SoundEvent> SOUNDS =
+            DeferredRegister.create(Registries.SOUND_EVENT, DGModules.MODID);
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXECUTION_SLASH_HIT =
+            SOUNDS.register("execution_slash_hit",
+                    () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(DGModules.MODID, "execution_slash_hit"))
+            );
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXECUTION_SLASH_AIR =
+            SOUNDS.register("execution_slash_air",
+                    () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(DGModules.MODID, "execution_slash_air"))
+            );
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXECUTION_CHARGE_LOOP =
+            SOUNDS.register("execution_charge_loop",
+                    () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(DGModules.MODID, "execution_charge_loop"))
+            );
+
     // 关键：模块注册（用 DE 的 MODULE_KEY）
     public static final DeferredRegister<Module<?>> DG_MODULES =
             DeferredRegister.create(DEModules.MODULE_KEY, DGModules.MODID);
@@ -55,6 +76,16 @@ public class ModContent {
                     .persistent(BooleanProperty.CODEC)
                     .networkSynchronized(BooleanProperty.STREAM_CODEC));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ExecutionSlashState>> EXECUTION_SLASH_STATE =
+            DATA_COMPONENTS.registerComponentType("execution_slash_state", builder -> builder
+                    .persistent(ExecutionSlashState.CODEC)
+                    .networkSynchronized(ExecutionSlashState.STREAM_CODEC));
+
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ExecutionTargetRules>> EXECUTION_TARGET_RULES =
+            DATA_COMPONENTS.registerComponentType("execution_target_rules", builder -> builder
+                    .persistent(ExecutionTargetRules.CODEC)
+                    .networkSynchronized(ExecutionTargetRules.STREAM_CODEC));
 
     // 彩蛋方块：不要点燃
     public static final DeferredHolder<net.minecraft.world.level.block.Block, DontIgniteBlock> DONT_IGNITE =
@@ -145,6 +176,7 @@ public class ModContent {
         ENTITY_TYPES.register(modBus);
         DG_MODULES.register(modBus);
         DATA_COMPONENTS.register(modBus);
+        SOUNDS.register(modBus);
         CREATIVE_TABS.register(modBus);
     }
     public static final DeferredHolder<Item, DraconicShieldDomeEmitterItem> DRACONIC_SHIELD_DOME_EMITTER =

@@ -1,0 +1,58 @@
+DGmodules execution sword sound effects
+
+RELEASE SOUNDS: execution_slash_hit.ogg and execution_slash_air.ogg
+These two sounds are derivatives of a CC0 recording combined with original
+procedurally synthesised electronic layers. They are not samples from CSOL,
+Star Wars, or any other commercial game or film.
+
+Source title: Lightsaber Hum and Swings 2
+Author: Sheyvan
+Source page: https://freesound.org/people/Sheyvan/sounds/703384/
+Source licence: CC0 1.0 Universal Public Domain Dedication
+Licence: https://creativecommons.org/publicdomain/zero/1.0/
+Input: the publicly offered high-quality MP3 preview
+https://cdn.freesound.org/previews/703/703384_3248005-hq.mp3
+Input SHA-256:
+f472a3d1f89c09dec5c40cedc61b1c4baface054d084ad89a1ca9b6956bf211a
+
+Processing: take the 9.35-9.85 second excerpt, raise pitch 12%, independently
+compress duration, apply two 170 Hz high-pass stages, boost the 1550 Hz band
+3 dB and low-pass at 6 kHz. Mix with an original six-harmonic electric buzz
+that starts at 192 Hz, exactly matching the 160 Hz charge loop at its runtime
+maximum pitch of 1.2, then rises through 235-500-800 Hz (hit) or 280-620-980 Hz
+(air). The matching harmonic stack and FM oscillator also start at 192 Hz;
+FM depth grows from zero as its carrier rises to 4600 Hz (hit) or 5400 Hz (air).
+The stronger buzz keeps the ascent clear over the recorded swing. A fast onset
+retains the original attack. The latter half of each release is
+extended to a total duration of 1.0 second with pitch-preserving Rubber Band time stretching,
+a 10 ms raised-cosine crossfade and a 30 ms cosine-squared terminal fade.
+The existing decay is lengthened into a soft tail without added echoes or
+periodic amplitude tremolo. Layer gains are RMS-relative before enveloping.
+
+execution_slash_hit.ogg: 1.0 second (0.25 s body), 4 ms onset, 75 ms cutting layer.
+Reference/buzz/edge gains: 0.78 / 0.22 / 0.11. Decoded peak target -1 dBFS.
+execution_slash_air.ogg: 1.0 second (0.37 s body), 6 ms onset, 85 ms cutting layer.
+Reference/buzz/edge gains: 0.83 / 0.20 / 0.075. Decoded peak target -1 dBFS.
+Both are mono 44100 Hz Ogg Vorbis, encoded with libvorbis -q:a 5.
+In-game hit/air event gains are 1.0 / 0.9 at pitch 1.0.
+
+CHARGE SOUND: execution_charge_loop.ogg
+Unchanged original synthesis: 1.0 second, mono 44100 Hz, Ogg Vorbis q5.
+Fixed 160 Hz with relative harmonics 1.0, 0.45, 0.24, 0.12, 0.06, 0.03,
+low-passed at 2 kHz. No noise, modulation or pitch glide. Whole-cycle synthesis
+and filter warm-up produce a seamless steady loop. Decoded peak target -4 dBFS.
+At runtime the first 20 ticks raise pitch from 0.8 to 1.2 and gain from 0.18
+to 0.35, then hold both at maximum until release or cancellation. Starts fade
+in over 2 ticks; release/cancellation fade from the current gain over 2/3 ticks.
+Listening previews apply this runtime ramp, maximum hold and exit fade.
+
+Reproduction: build/laser-sword-audio/synthesize.py uses Python 3.9+ stdlib,
+project-local FFmpeg (including its rubberband filter) and the checksum-verified
+local source MP3. It makes no
+network requests. Exact processing filters and decoded peak/RMS measurements
+are recorded in build/laser-sword-audio/laser-audio-summary.json. MP3 previews
+are for listening only and are excluded from the distributed game resources.
+
+The underlying Sheyvan recording remains CC0 1.0. DGmodules original synthesis
+and processing code are distributed under the project's MIT License
+(see LICENSE.md). This notice records the provenance of the derived sounds.

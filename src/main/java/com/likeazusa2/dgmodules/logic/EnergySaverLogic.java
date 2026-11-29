@@ -1,5 +1,6 @@
 package com.likeazusa2.dgmodules.logic;
 
+import com.brandon3055.brandonscore.api.power.IOPStorage;
 import com.brandon3055.draconicevolution.api.capability.ModuleHost;
 import com.brandon3055.draconicevolution.api.modules.lib.ModularOPStorage;
 import com.likeazusa2.dgmodules.modules.EnergySaverModule;
@@ -12,8 +13,21 @@ import java.util.function.Supplier;
  * 节能模块结算逻辑。
  */
 public final class EnergySaverLogic {
+    private static final ThreadLocal<Boolean> EXACT_PAYMENT = ThreadLocal.withInitial(() -> false);
 
     private EnergySaverLogic() {
+    }
+
+    /** A fixed-price action can opt out of the global outgoing-cost discount for this call only. */
+    public static long payExact(IOPStorage storage, long cost) {
+        boolean previous = EXACT_PAYMENT.get();
+        EXACT_PAYMENT.set(true);
+        try {
+            return storage.modifyEnergyStored(-cost);
+        } finally {
+            if (previous) EXACT_PAYMENT.set(true);
+            else EXACT_PAYMENT.remove();
+        }
     }
 
     /**
@@ -47,7 +61,7 @@ public final class EnergySaverLogic {
      * 对 ModularOPStorage 的负向扣能统一应用节能模块倍率。
      */
     public static long scaleModularOutgoingCost(ModularOPStorage storage, long rawCost) {
-        if (rawCost <= 0) {
+        if (rawCost <= 0 || EXACT_PAYMENT.get()) {
             return rawCost;
         }
 
